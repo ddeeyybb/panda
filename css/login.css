@@ -1,0 +1,98 @@
+/* Global box-sizing fix */
+* {
+    box-sizing: border-box;
+}
+
+/* Background */
+body {
+    margin: 0;
+    padding: 0;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    font-family: Arial, sans-serif;
+}
+
+/* Container */
+.form-container {
+    background: #fff;
+    padding: 40px 35px;
+    width: 400px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    text-align: center;
+}
+
+/* Title */
+.form-container h2 {
+    margin-bottom: 25px;
+    color: #333;
+    font-weight: 700;
+}
+
+/* Each form group */
+.login-input {
+    text-align: left;
+    margin-bottom: 20px;
+}
+
+/* Labels */
+.login-input label {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    display: block;
+    color: #444;
+}
+
+/* Wrapper for icon + input */
+.input-wrapper {
+    position: relative;
+}
+
+/* Icons inside input */
+.input-wrapper i {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    transform: translateY(-50%);
+    color: #555;
+    font-size: 14px;
+}
+
+/* Input fields */
+.input-wrapper input {
+    width: 100%;
+    padding: 12px 12px 12px 36px;
+    border: 1px solid #bbb;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: 0.3s ease;
+}
+
+/* Input focus effect */
+.input-wrapper input:focus {
+    border-color: #764ba2;
+    box-shadow: 0 0 5px rgba(118,75,162,0.3);
+}
+
+/* Button */
+.btn {
+    width: 100%;
+    padding: 12px;
+    background: #764ba2;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: 0.3s ease;
+    font-weight: 600;
+}
+
+.btn:hover {
+    background: #5a3587;
+}
