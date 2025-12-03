@@ -1,0 +1,469 @@
+/*
+ * File: transactions_management.css
+ * FINAL WORKING FIX: Unified Clean Card Style, Corrected Filter Bar Layout, and Single-line Tables.
+ */
+
+
+/* ================== General Content Layout ================== */
+
+.inventory-content {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+hr {
+    border: 0;
+    height: 1px;
+    background-color: #ddd;
+    margin: 10px 0;
+}
+
+
+/* ================== Header & Add Button ================== */
+
+.inventory-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.inv-add-btn {
+    background-color: #007bff;
+    color: white;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background-color 0.2s;
+}
+
+.inv-add-btn i {
+    font-size: 14px;
+}
+
+
+/* ================== Summary Cards (FIXED FOR SMALLER SIZE) ================== */
+
+.inv-summary-grid {
+    margin-top: 18px;
+    display: grid;
+    /* Sets the layout to 3 columns per row */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.inv-summary-card {
+    background: #ffffff;
+    /* Keeping 24px border-radius */
+    border-radius: 24px;
+    /* CRITICAL FIX: The padding that provides the right height and internal spacing */
+    padding: 18px 20px;
+    min-height: 90px;
+    /* Slightly increase min-height to ensure visual balance */
+    border: 1px solid #f3f4f6;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    border-left: none;
+}
+
+.inv-summary-label {
+    /* Smaller label font for balance */
+    font-size: 13px;
+    color: #6b7280;
+    font-weight: 500;
+    /* CRITICAL FIX: Add margin at the bottom to separate the label from the value */
+    margin-bottom: 8px;
+}
+
+.inv-summary-value {
+    /* Font size from images */
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-top: 0;
+    color: #111827;
+}
+
+
+/* Ensure specific value colors are maintained */
+
+.inv-summary-value.low {
+    color: #007bff;
+}
+
+.inv-summary-value.financial {
+    color: #059669;
+}
+
+
+/* Ensure specific value colors are maintained */
+
+.inv-summary-value.low {
+    color: #007bff;
+}
+
+.inv-summary-value.financial {
+    color: #059669;
+}
+
+
+/* Ensure specific value colors are maintained */
+
+.inv-summary-value.low {
+    color: #007bff;
+}
+
+.inv-summary-value.financial {
+    color: #059669;
+}
+
+
+/* ... rest of the .inv styles ... */
+
+
+/* Specific colors for values that are exceptions/financials */
+
+.inv-summary-value.low {
+    color: #007bff;
+    /* Blue, matching 'Pending Today' in your example image */
+}
+
+.inv-summary-value.financial {
+    color: #059669;
+    /* Green, matching 'Completed Today' in your example image */
+}
+
+
+/* ================== Search and Filter Strip (CRITICAL ALIGNMENT FIX) ================== */
+
+
+/* This section is the core fix to match the second image's filter bar */
+
+.inv-search-strip {
+    margin-top: 0;
+    /* Remove top margin, handled by gap in content */
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 14px 18px;
+    /* Increased padding */
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+}
+
+.inv-search-box {
+    flex-grow: 1;
+    background: #f3f4f6;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    min-width: 250px;
+    height: 40px;
+    /* Set a fixed height for consistent look */
+}
+
+.inv-search-box input {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 14px;
+    width: 100%;
+}
+
+
+/* New wrapper for all right-side actions to ensure proper spacing and alignment */
+
+.inv-search-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.inv-filter-wrapper {
+    /* Styles for the "All Categories" dropdown wrapper */
+    border-radius: 12px;
+    padding: 0 0 0 12px;
+    /* Adjusted padding to look like the second image's dropdown */
+    border: 1px solid #d1d5db;
+    /* Add border for definition */
+    background: #ffffff;
+    /* White background for the dropdown */
+    height: 40px;
+    /* Match the height of the search box */
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.inv-filter-wrapper i {
+    color: #6b7280;
+}
+
+.inv-filter-wrapper select {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 8px 12px 8px 0;
+    /* Padding inside the dropdown */
+    height: 100%;
+    /* Fill wrapper height */
+}
+
+.inv-export-btn {
+    background: #e5e7eb;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 15px;
+    /* Matched height to filter/search */
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 40px;
+    color: #1f2937;
+}
+
+.inv-export-btn:hover {
+    background-color: #d1d5db;
+}
+
+
+/* ================== TABLE CARD FIXES (Clean Display) ================== */
+
+.inv-table-card {
+    margin-top: 0;
+    /* Remove top margin, handled by gap in content */
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 8px 25px rgba(15, 23, 42, 0.06);
+    padding: 18px;
+    border: 1px solid #e5e7eb;
+    overflow-x: auto;
+}
+
+.inv-table-header-row {
+    margin-bottom: 15px;
+    /* Space between title and table */
+}
+
+.inv-table-header-row h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.inv-table-header-row p {
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.inventory-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 1300px;
+    font-size: 13px;
+}
+
+.inventory-table thead th {
+    text-align: left;
+    padding: 12px 15px;
+    background-color: #f9fafb;
+    color: #374151;
+    font-size: 13px;
+    font-weight: 600;
+    border-bottom: 2px solid #e5e7eb;
+}
+
+.inventory-table tbody td {
+    padding: 10px 15px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 13px;
+    white-space: nowrap;
+    /* CRITICAL FIX: Ensure no text wrapping */
+}
+
+
+/* CRITICAL FIX: REMOVE ROW BACKGROUNDS */
+
+.inventory-table tbody tr {
+    background-color: transparent !important;
+    transition: background-color 0.1s;
+}
+
+tr.low-stock {
+    background-color: transparent !important;
+}
+
+.inventory-table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+
+/* Mini Action Buttons - Adjust colors/styles to match second image's actions */
+
+.inventory-actions-col {
+    white-space: nowrap;
+    display: flex;
+    /* Display actions horizontally */
+    gap: 4px;
+    /* Space between actions */
+}
+
+.btn-mini {
+    width: 32px;
+    /* Slightly larger targets */
+    height: 32px;
+    border-radius: 12px;
+    /* Square/rounded corners like the second image */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+
+/* Replicate the specific color scheme from the second image's action buttons */
+
+
+/* Supply In (Green) */
+
+.btn-in {
+    color: #16a34a;
+    background-color: #ecfdf5;
+    border: none;
+}
+
+
+/* Supply Out (Red) */
+
+.btn-out {
+    color: #ef4444;
+    background-color: #fef2f2;
+    border: none;
+}
+
+
+/* Edit (Blue/Orange/Yellow in the second image? Using a lighter blue for consistency) */
+
+.btn-edit {
+    color: #f59e0b;
+    /* Yellow/Orange tone from second image */
+    background-color: #fffbeb;
+    border: none;
+}
+
+
+/* Delete (Red - kept the original trash icon button style) */
+
+.btn-delete {
+    color: #ef4444;
+    background-color: #fef2f2;
+    border: none;
+}
+
+
+/* You might need to adjust the specific color codes (e.g., #f59e0b) to perfectly match your second image's action buttons. */
+
+
+/* Movement Labels */
+
+.movement-type {
+    padding: 2px 8px;
+    border-radius: 8px;
+    /* Slightly more rounded */
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+
+.movement-in {
+    background-color: #d1fae5;
+    color: #065f46;
+}
+
+.movement-out {
+    background-color: #fecaca;
+    color: #991b1b;
+}
+
+
+/* Modal Styles (Adjusted for consistency) */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s, visibility 0.3s;
+}
+
+.modal-content {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 20px 22px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+    max-width: 90%;
+    /* Added max width for responsiveness */
+}
+
+.form-row {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+}
+
+
+/* Adjust button styling in the modal footer for consistency */
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.btn-secondary,
+.btn-primary {
+    padding: 10px 15px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.2s;
+}
+
+.btn-secondary {
+    background-color: #e5e7eb;
+    color: #1f2937;
+    border: none;
+}
+
+.btn-primary {
+    background-color: #007bff;
+    color: white;
+    border: none;
+}

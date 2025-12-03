@@ -388,49 +388,46 @@ switch ($range) {
             </div>
         </div>
 
-        <nav class="nav-menu">
-            <!-- Single dashboard for both roles -->
-            <a href="dashboard.php" class="nav-item active">
-                <i class="fas fa-chart-line"></i>
-                <span>Dashboard</span>
-            </a>
+ <nav class="nav-menu">
+    <a href="dashboard.php" class="nav-item active">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard</span>
+    </a>
 
-            <!-- Common for admin + staff -->
-            <a href="inventory_view.php" class="nav-item">
-                <i class="fas fa-boxes-stacked"></i>
-                <span>Inventory</span>
-            </a>
-            <a href="patient_test_requests.php" class="nav-item">
-                <i class="fas fa-file-invoice-dollar"></i>
-                <span>Patient Test Request</span>
-            </a>
-            <a href="#" class="nav-item">
-                <i class="fas fa-flask"></i>
-                <span>Laboratory Test Results</span>
-            </a>
-            <a href="#" class="nav-item">
-                <i class="fas fa-chart-pie"></i>
-                <span>Transactions Management</span>
-            </a>
+    <a href="inventory_view.php" class="nav-item">
+        <i class="fas fa-boxes-stacked"></i>
+        <span>Inventory</span>
+    </a>
+    <a href="patient_test_requests.php" class="nav-item">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Patient Test Request</span>
+    </a>
+    
+    <a href="laboratory_test_results.php" class="nav-item">
+        <i class="fas fa-flask"></i>
+        <span>Laboratory Test Results</span>
+    </a>
+    <a href="transactions_management.php" class="nav-item">
+        <i class="fas fa-chart-pie"></i>
+        <span>Transactions Management</span>
+    </a>
 
-            <!-- Admin-only items -->
-            <?php if ($role === 'admin'): ?>
-                <a href="#" class="nav-item">
-                    <i class="fas fa-users-cog"></i>
-                    <span>User Management</span>
-                </a>
-                <a href="#" class="nav-item">
-                    <i class="fas fa-list-check"></i>
-                    <span>Activity Logs</span>
-                </a>
-            <?php endif; ?>
+    <?php if ($role === 'admin'): ?>
+        <a href="user_management.php" class="nav-item">
+            <i class="fas fa-users-cog"></i>
+            <span>User Management</span>
+        </a>
+        <a href="activity_logs.php" class="nav-item">
+            <i class="fas fa-list-check"></i>
+            <span>Activity Logs</span>
+        </a>
+    <?php endif; ?>
 
-            <!-- Logout -->
-            <a href="logout.php" class="nav-item logout-item">
-                <i class="fas fa-right-from-bracket"></i>
-                <span>Logout</span>
-            </a>
-        </nav>
+    <a href="logout.php" class="nav-item logout-item">
+        <i class="fas fa-right-from-bracket"></i>
+        <span>Logout</span>
+    </a>
+</nav>
     </aside>
 
     <!-- MAIN AREA -->
@@ -542,7 +539,7 @@ switch ($range) {
                         </div>
                     </div>
                     <div class="summary-icon summary-icon-green">
-                        <i class="fas fa-dollar-sign"></i>
+                        <i class="fas fa-peso-sign"></i>
                     </div>
                 </article>
 

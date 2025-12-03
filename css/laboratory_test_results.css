@@ -1,0 +1,405 @@
+/*
+* CSS for Laboratory Test Results Page (laboratory_test_results.css)
+* FINAL WORKING FIX: Unified Clean Card Style & Aggressive Table Fixes (No Wrap/No Color).
+*/
+
+
+/* Main content area */
+
+.ltr-content {
+    padding: 20px;
+}
+
+.ltr-content h1 {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+
+/* ================== SUMMARY CARDS (FINAL OPTIMAL SIZE & SPACING) ================== */
+
+.ltr-summary-grid {
+    margin-top: 18px;
+    display: grid;
+    /* Keeps the layout to 3 columns per row */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.ltr-summary-card {
+    background: #ffffff;
+    /* Keeping the large border-radius */
+    border-radius: 24px;
+    /* CRITICAL FIX: Optimal padding for the compact size */
+    padding: 16px 20px;
+    min-height: 85px;
+    /* Ensures a minimum height for consistency */
+    border: 1px solid #f3f4f6;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.ltr-summary-label {
+    /* Smaller label font for visual balance */
+    font-size: 13px;
+    color: #6b7280;
+    font-weight: 500;
+    /* CRITICAL FIX: The spacing between label and value */
+    margin-bottom: 8px;
+}
+
+.ltr-summary-value {
+    margin-top: 0;
+    /* Optimal font size */
+    font-size: 24px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.ltr-summary-value.completed {
+    color: #059669;
+}
+
+.ltr-summary-value.pending {
+    color: #f59e0b;
+}
+
+
+/* ================== FILTER STRIP (Clean Card Look) ================== */
+
+.ltr-filter-strip {
+    margin-top: 24px;
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 14px 18px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 8px 15px rgba(15, 23, 42, 0.05);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.ltr-search-box {
+    flex: 1;
+    background: #f3f4f6;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+}
+
+.ltr-search-box i {
+    font-size: 14px;
+    color: #6b7280;
+}
+
+.ltr-search-box input {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 14px;
+    width: 100%;
+}
+
+.ltr-filter-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.ltr-filter-select {
+    background: #f3f4f6;
+    border-radius: 12px;
+    padding: 8px 12px;
+    border: none;
+    font-size: 14px;
+}
+
+
+/* Buttons (Standardized) */
+
+.btn-secondary {
+    background: #e5e7eb;
+    border: none;
+    border-radius: 12px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.btn-secondary:hover {
+    background: #d1d5db;
+}
+
+
+/* TABLE CARD (The main table box) */
+
+.ltr-table-card {
+    margin-top: 24px;
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 8px 25px rgba(15, 23, 42, 0.06);
+    padding: 18px;
+    border: 1px solid #e5e7eb;
+}
+
+.ltr-table-card h2 {
+    font-size: 18px;
+    margin-bottom: 2px;
+}
+
+.ltr-table-wrapper {
+    margin-top: 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    max-height: 520px;
+    overflow-y: auto;
+    overflow-x: auto;
+}
+
+.ltr-table {
+    width: 100%;
+    min-width: 1200px;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+
+/* --- LTR TABLE DATA FIXES --- */
+
+.ltr-table th,
+.ltr-table td {
+    padding: 10px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    vertical-align: middle;
+    line-height: 1.4;
+    /* CRITICAL FIX: Enforce single-line display */
+    white-space: nowrap !important;
+    overflow: visible;
+    text-overflow: clip;
+    max-width: none;
+}
+
+
+/* FIX: Ensure no background color on rows */
+
+.ltr-table tbody tr {
+    background-color: transparent !important;
+}
+
+.ltr-table tbody tr:nth-child(even) {
+    background-color: transparent !important;
+    /* Ensure no striped backgrounds */
+}
+
+.ltr-table tbody tr:hover {
+    background-color: #f0f4f8;
+    /* Light blueish hover */
+}
+
+
+/* Table Header Styles */
+
+.ltr-table thead {
+    position: sticky;
+    top: 0;
+    background-color: #f3f4f6;
+    color: #4b5563;
+    z-index: 3;
+}
+
+.ltr-table thead th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+
+/* Specific Column Alignments */
+
+.ltr-table th:nth-child(9),
+.ltr-table td:nth-child(9) {
+    text-align: right;
+}
+
+
+/* TOTAL */
+
+.ltr-table th:nth-child(10),
+.ltr-table td:nth-child(10) {
+    text-align: center;
+}
+
+
+/* ACTIONS */
+
+
+/* ACTION BUTTONS (Matching the compact style) */
+
+.action-buttons {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    align-items: center;
+}
+
+.action-btn {
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s, box-shadow 0.2s;
+    font-size: 13px;
+    line-height: 1;
+}
+
+.action-btn:hover {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    transform: translateY(-1px);
+}
+
+
+/* Colors for Results Actions */
+
+.upload-btn {
+    color: #10b981;
+    background-color: #ecfdf5;
+    border: 1px solid #d1fae5;
+}
+
+.view-btn {
+    color: #3b82f6;
+    background-color: #eff6ff;
+    border: 1px solid #dbeafe;
+}
+
+.download-btn {
+    color: #f59e0b;
+    background-color: #fff7ed;
+    border: 1px solid #fed7aa;
+}
+
+.delete-btn {
+    color: #ef4444;
+    background-color: #fef2f2;
+    border: 1px solid #fee2e2;
+}
+
+
+/* Status Colors */
+
+.ltr-table td:nth-child(7) {
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.ltr-table tr[data-status="completed"] td:nth-child(7) {
+    color: #059669;
+}
+
+.ltr-table tr[data-status="processing"] td:nth-child(7) {
+    color: #f59e0b;
+}
+
+
+/* MODAL STYLES */
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: #ffffff;
+    padding: 30px;
+    /* CRITICAL FIX: Large border-radius for modal */
+    border-radius: 18px;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    width: 90%;
+    max-width: 500px;
+    position: relative;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.modal-header h2 {
+    font-size: 1.5rem;
+    color: #1f2937;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+    color: #9ca3af;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.form-row {
+    margin-bottom: 15px;
+}
+
+.form-row label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+    color: #4b5563;
+    font-size: 0.9rem;
+}
+
+.form-row input[type="file"],
+.form-row select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    box-sizing: border-box;
+    font-size: 1rem;
+    background-color: #ffffff;
+}
+
+.message-box {
+    max-width: 400px;
+    text-align: center;
+}
+
+.message-box h3 {
+    color: #10b981;
+    margin-bottom: 10px;
+}
+
+.message-box.error h3 {
+    color: #ef4444;
+}

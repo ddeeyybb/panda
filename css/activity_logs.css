@@ -1,0 +1,141 @@
+/* --- Activity Logs Layout --- */
+
+.log-content {
+    /* Ensures consistent padding with other main content areas */
+    padding: 20px 30px;
+}
+
+.log-filter-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    margin-bottom: 15px;
+    gap: 15px;
+}
+
+.log-search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 300px;
+}
+
+.log-search-box input {
+    width: 100%;
+    padding: 10px 10px 10px 40px;
+    /* Space for icon */
+    border: 1px solid #e0e6ed;
+    border-radius: 6px;
+    font-size: 14px;
+    transition: border-color 0.2s;
+}
+
+.log-search-box .fas {
+    position: absolute;
+    left: 15px;
+    color: #9ca3af;
+}
+
+.log-filter-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.log-filter-select,
+.log-date-input {
+    padding: 10px;
+    border: 1px solid #e0e6ed;
+    border-radius: 6px;
+    font-size: 14px;
+    background-color: #ffffff;
+    cursor: pointer;
+}
+
+.log-date-input {
+    width: 150px;
+}
+
+.log-filter-actions .btn-secondary {
+    padding: 10px 15px;
+}
+
+
+/* --- Table Styles --- */
+
+.log-table-card {
+    background-color: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    padding: 20px;
+    overflow-x: auto;
+}
+
+.log-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 1000px;
+}
+
+.log-table th,
+.log-table td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid #e0e6ed;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.log-table th {
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    font-size: 12px;
+}
+
+.log-table tbody tr:hover {
+    background-color: #f7f9fc;
+}
+
+
+/* --- Action Chip Styling --- */
+
+.action-chip {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    display: inline-block;
+}
+
+.action-LOGIN_SUCCESS {
+    background-color: #d1fae5;
+    color: #059669;
+}
+
+.action-REQUEST_SAVED {
+    background-color: #eff6ff;
+    color: #3b82f6;
+}
+
+.action-REQUEST_DELETED {
+    background-color: #fee2e2;
+    color: #ef4444;
+}
+
+.action-INVENTORY_UPDATE {
+    background-color: #fef3c7;
+    color: #f59e0b;
+}
+
+.action-USER_EDITED {
+    background-color: #e0f2fe;
+    color: #06b6d4;
+}
+
+.action-LOGOUT {
+    background-color: #f3f4f6;
+    color: #4b5563;
+}
