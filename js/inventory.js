@@ -1,8 +1,8 @@
 // js/inventory.js
 
 document.addEventListener("DOMContentLoaded", () => {
-    const sidebar   = document.querySelector(".sidebar");
-    const main      = document.querySelector(".main");
+    const sidebar = document.querySelector(".sidebar");
+    const main = document.querySelector(".main");
     const toggleBtn = document.getElementById("sidebarToggle");
     const toggleIcon = toggleBtn ? toggleBtn.querySelector("i") : null;
 
@@ -23,34 +23,34 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ========= MODAL =========
-    const modal              = document.getElementById("inventoryModal");
-    const modalTitle         = document.getElementById("modalTitle");
-    const modalClose         = document.getElementById("modalClose");
-    const modalCancel        = document.getElementById("modalCancel");
-    const inventoryForm      = document.getElementById("inventoryForm");
+    const modal = document.getElementById("inventoryModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalClose = document.getElementById("modalClose");
+    const modalCancel = document.getElementById("modalCancel");
+    const inventoryForm = document.getElementById("inventoryForm");
 
-    const btnAddItem         = document.getElementById("btnAddItem");
-    const tableBody          = document.getElementById("inventoryBody");
+    const btnAddItem = document.getElementById("btnAddItem");
+    const tableBody = document.getElementById("inventoryBody");
 
-    const formMode           = document.getElementById("formMode");
-    const formItemId         = document.getElementById("formItemId");
-    const formCategoryName   = document.getElementById("formCategoryName");
-    const formItemName       = document.getElementById("formItemName");
-    const formSupplier       = document.getElementById("formSupplier");
-    const formQuantity       = document.getElementById("formQuantity");
-    const formMovementDate   = document.getElementById("formMovementDate");
-    const movementDateLabel  = document.getElementById("movementDateLabel");
-    const formNewTotal       = document.getElementById("formNewTotal");
-    const formLot            = document.getElementById("formLot");
-    const formExpiration     = document.getElementById("formExpiration");
-    const formRemarks        = document.getElementById("formRemarks"); // now null, safe with checks
-    const formPrice          = document.getElementById("formPrice");
-    const formMoveTotal      = document.getElementById("formMoveTotal");
-    const quantityRow        = document.getElementById("quantityRow");
-    const outActionLabel     = document.getElementById("outActionLabel");
+    const formMode = document.getElementById("formMode");
+    const formItemId = document.getElementById("formItemId");
+    const formCategoryName = document.getElementById("formCategoryName");
+    const formItemName = document.getElementById("formItemName");
+    const formSupplier = document.getElementById("formSupplier");
+    const formQuantity = document.getElementById("formQuantity");
+    const formMovementDate = document.getElementById("formMovementDate");
+    const movementDateLabel = document.getElementById("movementDateLabel");
+    const formNewTotal = document.getElementById("formNewTotal");
+    const formLot = document.getElementById("formLot");
+    const formExpiration = document.getElementById("formExpiration");
+    const formRemarks = document.getElementById("formRemarks"); // now null, safe with checks
+    const formPrice = document.getElementById("formPrice");
+    const formMoveTotal = document.getElementById("formMoveTotal");
+    const quantityRow = document.getElementById("quantityRow");
+    const outActionLabel = document.getElementById("outActionLabel");
     const formMovementAction = document.getElementById("formMovementAction");
-    const formUnit           = document.getElementById("formUnit");
-    const formNotes          = document.getElementById("formNotes");
+    const formUnit = document.getElementById("formUnit");
+    const formNotes = document.getElementById("formNotes");
 
     function openModal() {
         if (!modal) return;
@@ -80,24 +80,24 @@ document.addEventListener("DOMContentLoaded", () => {
     function resetForm() {
         if (!inventoryForm) return;
         inventoryForm.reset();
-        if (formItemId)          formItemId.value = "";
-        if (formMode)            formMode.value   = "";
-        if (formMoveTotal)       formMoveTotal.value = "";
-        if (formNewTotal)        formNewTotal.value  = "";
-        if (formMovementAction)  formMovementAction.value = "";
-        if (formUnit)            formUnit.value = "";
-        if (formNotes)           formNotes.value = "";
+        if (formItemId) formItemId.value = "";
+        if (formMode) formMode.value = "";
+        if (formMoveTotal) formMoveTotal.value = "";
+        if (formNewTotal) formNewTotal.value = "";
+        if (formMovementAction) formMovementAction.value = "";
+        if (formUnit) formUnit.value = "";
+        if (formNotes) formNotes.value = "";
     }
 
     function configureForMode(mode) {
         if (!formMode) return;
         formMode.value = mode;
 
-        if (formRemarks)        formRemarks.required        = false;
-        if (formMoveTotal)      formMoveTotal.required      = false;
+        if (formRemarks) formRemarks.required = false;
+        if (formMoveTotal) formMoveTotal.required = false;
         if (formMovementAction) formMovementAction.required = false;
-        if (formQuantity)       formQuantity.required       = false;
-        if (formUnit)           formUnit.required           = false;
+        if (formQuantity) formQuantity.required = false;
+        if (formUnit) formUnit.required = false;
 
         if (mode === "add") {
             modalTitle.textContent = "Add New Item";
@@ -105,9 +105,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 movementDateLabel.firstChild.textContent = "Movement Date";
             quantityRow.style.display = "grid";
 
-            if (formQuantity)  formQuantity.required  = true;
+            if (formQuantity) formQuantity.required = true;
             if (formMoveTotal) formMoveTotal.required = true;
-            if (formUnit)      formUnit.required      = true;
+            if (formUnit) formUnit.required = true;
 
             if (outActionLabel) outActionLabel.style.display = "none";
 
@@ -117,9 +117,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 movementDateLabel.firstChild.textContent = "Supply In Date";
             quantityRow.style.display = "grid";
 
-            if (formQuantity)  formQuantity.required  = true;
+            if (formQuantity) formQuantity.required = true;
             if (formMoveTotal) formMoveTotal.required = true;
-            if (formUnit)      formUnit.required      = true;
+            if (formUnit) formUnit.required = true;
 
             if (outActionLabel) outActionLabel.style.display = "none";
 
@@ -129,8 +129,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 movementDateLabel.firstChild.textContent = "Supply Out Date";
             quantityRow.style.display = "grid";
 
-            if (formQuantity)       formQuantity.required       = true;
-            if (formUnit)           formUnit.required           = true;
+            if (formQuantity) formQuantity.required = true;
+            if (formUnit) formUnit.required = true;
             if (formMovementAction) formMovementAction.required = true;
 
             if (outActionLabel) outActionLabel.style.display = "block";
@@ -160,7 +160,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!btn) return;
 
             const action = btn.dataset.action;
-            const row    = btn.closest("tr");
+            const row = btn.closest("tr");
             if (!row) return;
 
             const itemId = row.dataset.itemId;
@@ -171,20 +171,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            if (formItemId)         formItemId.value         = itemId;
-            if (formCategoryName)   formCategoryName.value   = row.dataset.categoryName || "";
-            if (formItemName)       formItemName.value       = row.dataset.itemName || "";
-            if (formSupplier)       formSupplier.value       = row.dataset.supplier || "";
-            if (formLot)            formLot.value            = row.dataset.lot || "";
-            if (formExpiration)     formExpiration.value     = row.dataset.expiration || "";
-            if (formNewTotal)       formNewTotal.value       = row.dataset.total || "";
-            if (formPrice)          formPrice.value          = row.dataset.price || "";
-            if (formQuantity)       formQuantity.value       = "";
-            if (formMoveTotal)      formMoveTotal.value      = "";
+            if (formItemId) formItemId.value = itemId;
+            if (formCategoryName) formCategoryName.value = row.dataset.categoryName || "";
+            if (formItemName) formItemName.value = row.dataset.itemName || "";
+            if (formSupplier) formSupplier.value = row.dataset.supplier || "";
+            if (formLot) formLot.value = row.dataset.lot || "";
+            if (formExpiration) formExpiration.value = row.dataset.expiration || "";
+            if (formNewTotal) formNewTotal.value = row.dataset.total || "";
+            if (formPrice) formPrice.value = row.dataset.price || "";
+            if (formQuantity) formQuantity.value = "";
+            if (formMoveTotal) formMoveTotal.value = "";
             if (formMovementAction) formMovementAction.value = "";
-            if (formUnit)           formUnit.value           = row.dataset.unit || "";
-            if (formNotes)          formNotes.value          = "";
-            if (formRemarks)        formRemarks.value        = row.dataset.remarks || "";
+            if (formUnit) formUnit.value = row.dataset.unit || "";
+            if (formNotes) formNotes.value = "";
+            if (formRemarks) formRemarks.value = row.dataset.remarks || "";
 
             setNowToMovementDate();
 
@@ -212,9 +212,9 @@ document.addEventListener("DOMContentLoaded", () => {
             const formData = new FormData(inventoryForm);
 
             fetch("../php/inventory_actions.php", {
-                method: "POST",
-                body: formData,
-            })
+                    method: "POST",
+                    body: formData,
+                })
                 .then((res) => res.json())
                 .then((data) => {
                     alert(data.message || "Saved.");
@@ -235,9 +235,9 @@ document.addEventListener("DOMContentLoaded", () => {
         fd.append("item_id", id);
 
         fetch("../php/inventory_actions.php", {
-            method: "POST",
-            body: fd,
-        })
+                method: "POST",
+                body: fd,
+            })
             .then((res) => res.json())
             .then((data) => {
                 alert(data.message || "Deleted");
@@ -251,22 +251,22 @@ document.addEventListener("DOMContentLoaded", () => {
             });
     }
 
-    const searchInput    = document.getElementById("inventorySearch");
+    const searchInput = document.getElementById("inventorySearch");
     const categoryFilter = document.getElementById("categoryFilter");
-    const resetFilters   = document.getElementById("resetFilters");
+    const resetFilters = document.getElementById("resetFilters");
 
     function applyFilters() {
         if (!tableBody) return;
-        const q   = (searchInput && searchInput.value ? searchInput.value : "").toLowerCase();
+        const q = (searchInput && searchInput.value ? searchInput.value : "").toLowerCase();
         const cat = categoryFilter ? categoryFilter.value : "all";
 
         const rows = tableBody.querySelectorAll("tr");
         rows.forEach((row) => {
-            const name     = (row.dataset.itemName     || "").toLowerCase();
-            const supplier = (row.dataset.supplier     || "").toLowerCase();
-            const lot      = (row.dataset.lot          || "").toLowerCase();
-            const remarks  = (row.dataset.remarks      || "").toLowerCase();
-            const catName  = (row.dataset.categoryName || "").toLowerCase();
+            const name = (row.dataset.itemName || "").toLowerCase();
+            const supplier = (row.dataset.supplier || "").toLowerCase();
+            const lot = (row.dataset.lot || "").toLowerCase();
+            const remarks = (row.dataset.remarks || "").toLowerCase();
+            const catName = (row.dataset.categoryName || "").toLowerCase();
 
             const matchesText =
                 name.includes(q) ||
@@ -280,12 +280,12 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    if (searchInput)    searchInput.addEventListener("input", applyFilters);
+    if (searchInput) searchInput.addEventListener("input", applyFilters);
     if (categoryFilter) categoryFilter.addEventListener("change", applyFilters);
 
     if (resetFilters) {
         resetFilters.addEventListener("click", () => {
-            if (searchInput)    searchInput.value = "";
+            if (searchInput) searchInput.value = "";
             if (categoryFilter) categoryFilter.value = "all";
             applyFilters();
         });

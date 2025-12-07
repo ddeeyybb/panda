@@ -42,6 +42,7 @@ if ($range === 'date') {
 function buildDateCondition(string $column, string $range, string $specificDate = ''): string {
     switch ($range) {
         case 'today':
+            // CRITICAL FIX: Use DATE() comparison for current date
             return "DATE($column) = CURDATE()";
         case 'week':
             return "YEARWEEK($column, 1) = YEARWEEK(CURDATE(), 1)";
@@ -67,6 +68,7 @@ function rangeLabel(string $range, string $specificDate = ''): string {
             return 'This Week';
         case 'month':
             return 'This Month';
+            return 'This Month';
         case 'year':
             return 'This Year';
         case 'date':
@@ -88,8 +90,8 @@ function tableExists(mysqli $conn, string $tableName): bool {
     return ($res && $res->num_rows > 0);
 }
 
-$hasTestsTable = tableExists($conn, 'patient_test_requests');  // future module
-$hasTxnTable   = tableExists($conn, 'transactions');           // future module
+$hasTestsTable = tableExists($conn, 'patient_test_requests');
+$hasTxnTable   = tableExists($conn, 'transactions');          
 $hasInvTable   = tableExists($conn, 'inventory_items');
 
 // ========== SUMMARY CARDS DATA ==========
@@ -97,7 +99,8 @@ $hasInvTable   = tableExists($conn, 'inventory_items');
 // 1) Total Test Requests (by selected range)
 $totalTests = 0;
 if ($hasTestsTable) {
-    $cond = buildDateCondition('created_at', $range, $specificDate); // adjust column name later if needed
+    // Using created_at for total tests
+    $cond = buildDateCondition('created_at', $range, $specificDate);
     $sql  = "SELECT COUNT(*) AS c FROM patient_test_requests WHERE $cond";
     if ($res = $conn->query($sql)) {
         if ($row = $res->fetch_assoc()) {
@@ -108,8 +111,20 @@ if ($hasTestsTable) {
 
 // 2) Total Revenue (by selected range)
 $totalRevenue = 0.00;
-if ($hasTxnTable) {
-    $cond = buildDateCondition('txn_date', $range, $specificDate); // adjust column name later if needed
+if ($hasTestsTable) {
+    // Using request_datetime for revenue
+    $cond = buildDateCondition('request_datetime', $range, $specificDate); 
+    $sql  = "SELECT SUM(total_amount) AS total FROM patient_test_requests WHERE $cond AND status IN ('Completed', 'Processing')";
+    if ($res = $conn->query($sql)) {
+        if ($row = $res->fetch_assoc()) {
+            if ($row['total'] !== null) {
+                $totalRevenue = (float)$row['total'];
+            }
+        }
+    }
+} else if ($hasTxnTable) { 
+    // Fallback if dedicated transactions table is used
+    $cond = buildDateCondition('txn_date', $range, $specificDate);
     $sql  = "SELECT SUM(amount) AS total FROM transactions WHERE $cond";
     if ($res = $conn->query($sql)) {
         if ($row = $res->fetch_assoc()) {
@@ -119,6 +134,7 @@ if ($hasTxnTable) {
         }
     }
 }
+
 
 // 3) Low Stock Items (inventory_items)
 $LOW_STOCK_THRESHOLD = 5;
@@ -137,10 +153,9 @@ if ($hasInvTable) {
 // ========== RECENT TEST REQUESTS (bottom-left panel) ==========
 $recentRequests = [];
 if ($hasTestsTable) {
-    $cond = buildDateCondition('created_at', $range, $specificDate);
-    $sql = "SELECT id, request_code, patient_name, status, total_amount
+    // FIX: Show 5 MOST recent requests GLOBALLY, ignoring the Range filter
+    $sql = "SELECT id, request_code, patient_name, status, total_amount, test_type, other_test_name, package_name, request_datetime, ordered_by, patient_age, department, priority, exec_addon, diab_addon, test_price, package_price
             FROM patient_test_requests
-            WHERE $cond
             ORDER BY created_at DESC
             LIMIT 5";
     if ($res = $conn->query($sql)) {
@@ -181,7 +196,6 @@ $currentMonth = (int)$today->format('m');
 switch ($range) {
     case 'today':
     case 'date':
-        // Hourly for the chosen day
         $dateForRange = ($range === 'date' && $specificDate)
             ? $specificDate
             : $today->format('Y-m-d');
@@ -207,15 +221,31 @@ switch ($range) {
             $testsChartValues[] = $testsCount;
 
             $revSum = 0;
-            if ($hasTxnTable) {
+            if ($hasTestsTable) {
+                $daySafe = $conn->real_escape_string($dateForRange);
+                $sql = "SELECT SUM(total_amount) AS total
+                        FROM patient_test_requests
+                        WHERE DATE(request_datetime) = '$daySafe'
+                          AND HOUR(request_datetime) = $h
+                          AND status IN ('Completed', 'Processing')";
+                if ($res = $conn->query($sql)) {
+                    if ($row = $res->fetch_assoc()) {
+                        if (isset($row['total']) && $row['total'] !== null) { 
+                            $revSum = (float)$row['total'];
+                        }
+                    }
+                }
+            } else if ($hasTxnTable) {
                 $daySafe = $conn->real_escape_string($dateForRange);
                 $sql = "SELECT SUM(amount) AS total
                         FROM transactions
                         WHERE DATE(txn_date) = '$daySafe'
                           AND HOUR(txn_date) = $h";
                 if ($res = $conn->query($sql)) {
-                    if ($row = $res->fetch_assoc() && $row['total'] !== null) {
-                        $revSum = (float)$row['total'];
+                    if ($row = $res->fetch_assoc()) {
+                        if (isset($row['total']) && $row['total'] !== null) { 
+                            $revSum = (float)$row['total'];
+                        }
                     }
                 }
             }
@@ -224,14 +254,13 @@ switch ($range) {
         break;
 
     case 'week':
-        // This week: Mon–Sun
         $monday = new DateTime();
         $monday->modify('monday this week');
         for ($i = 0; $i < 7; $i++) {
             $d = clone $monday;
             $d->modify("+$i day");
             $day = $d->format('Y-m-d');
-            $label = $d->format('D'); // Mon, Tue, ...
+            $label = $d->format('D');
 
             $testsChartLabels[]   = $label;
             $revenueChartLabels[] = $label;
@@ -251,14 +280,29 @@ switch ($range) {
             $testsChartValues[] = $testsCount;
 
             $revSum = 0;
-            if ($hasTxnTable) {
+            if ($hasTestsTable) {
+                $daySafe = $conn->real_escape_string($day);
+                $sql = "SELECT SUM(total_amount) AS total
+                        FROM patient_test_requests
+                        WHERE DATE(request_datetime) = '$daySafe'
+                        AND status IN ('Completed', 'Processing')";
+                if ($res = $conn->query($sql)) {
+                    if ($row = $res->fetch_assoc()) {
+                        if (isset($row['total']) && $row['total'] !== null) { 
+                            $revSum = (float)$row['total'];
+                        }
+                    }
+                }
+            } else if ($hasTxnTable) {
                 $daySafe = $conn->real_escape_string($day);
                 $sql = "SELECT SUM(amount) AS total
                         FROM transactions
                         WHERE DATE(txn_date) = '$daySafe'";
                 if ($res = $conn->query($sql)) {
-                    if ($row = $res->fetch_assoc() && $row['total'] !== null) {
-                        $revSum = (float)$row['total'];
+                    if ($row = $res->fetch_assoc()) {
+                        if (isset($row['total']) && $row['total'] !== null) { 
+                            $revSum = (float)$row['total'];
+                        }
                     }
                 }
             }
@@ -267,7 +311,6 @@ switch ($range) {
         break;
 
     case 'month':
-        // Current month: 1..days
         $daysInMonth = (int)$today->format('t');
         for ($d = 1; $d <= $daysInMonth; $d++) {
             $label = (string)$d;
@@ -291,14 +334,29 @@ switch ($range) {
             $testsChartValues[] = $testsCount;
 
             $revSum = 0;
-            if ($hasTxnTable) {
+            if ($hasTestsTable) {
+                $daySafe = $conn->real_escape_string($dayString);
+                $sql = "SELECT SUM(total_amount) AS total
+                        FROM patient_test_requests
+                        WHERE DATE(request_datetime) = '$daySafe'
+                        AND status IN ('Completed', 'Processing')";
+                if ($res = $conn->query($sql)) {
+                    if ($row = $res->fetch_assoc()) {
+                        if (isset($row['total']) && $row['total'] !== null) { 
+                            $revSum = (float)$row['total'];
+                        }
+                    }
+                }
+            } else if ($hasTxnTable) {
                 $daySafe = $conn->real_escape_string($dayString);
                 $sql = "SELECT SUM(amount) AS total
                         FROM transactions
                         WHERE DATE(txn_date) = '$daySafe'";
                 if ($res = $conn->query($sql)) {
-                    if ($row = $res->fetch_assoc() && $row['total'] !== null) {
-                        $revSum = (float)$row['total'];
+                    if ($row = $res->fetch_assoc()) {
+                        if (isset($row['total']) && $row['total'] !== null) { 
+                            $revSum = (float)$row['total'];
+                        }
                     }
                 }
             }
@@ -307,7 +365,6 @@ switch ($range) {
         break;
 
     case 'year':
-        // Current year: Jan..Dec
         $monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
         for ($m = 1; $m <= 12; $m++) {
             $label = $monthNames[$m - 1];
@@ -330,14 +387,29 @@ switch ($range) {
             $testsChartValues[] = $testsCount;
 
             $revSum = 0;
-            if ($hasTxnTable) {
+            if ($hasTestsTable) {
+                $sql = "SELECT SUM(total_amount) AS total
+                        FROM patient_test_requests
+                        WHERE YEAR(request_datetime) = $currentYear
+                          AND MONTH(request_datetime) = $m
+                          AND status IN ('Completed', 'Processing')";
+                if ($res = $conn->query($sql)) {
+                    if ($row = $res->fetch_assoc()) {
+                        if (isset($row['total']) && $row['total'] !== null) { 
+                            $revSum = (float)$row['total'];
+                        }
+                    }
+                }
+            } else if ($hasTxnTable) {
                 $sql = "SELECT SUM(amount) AS total
                         FROM transactions
                         WHERE YEAR(txn_date) = $currentYear
                           AND MONTH(txn_date) = $m";
                 if ($res = $conn->query($sql)) {
-                    if ($row = $res->fetch_assoc() && $row['total'] !== null) {
-                        $revSum = (float)$row['total'];
+                    if ($row = $res->fetch_assoc()) {
+                        if (isset($row['total']) && $row['total'] !== null) { 
+                            $revSum = (float)$row['total'];
+                        }
                     }
                 }
             }
@@ -346,7 +418,6 @@ switch ($range) {
         break;
 
     default:
-        // fallback: behave like "today" hourly
         $dateForRange = $today->format('Y-m-d');
         for ($h = 0; $h < 24; $h++) {
             $label = sprintf('%02d:00', $h);
@@ -365,22 +436,95 @@ switch ($range) {
     <meta charset="UTF-8" />
     <title>P and A Laboratory | Dashboard</title>
 
-    <!-- Google Font -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 
-    <!-- Font Awesome -->
     <link
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
     />
 
-    <!-- Custom CSS -->
     <link rel="stylesheet" href="../css/dashboard.css" />
+    <style>
+        /* CSS ADDITION for Dashboard Request Card Icon */
+        .request-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .request-card > div:first-child {
+            /* Allows the left side (details) to expand */
+            flex-grow: 1; 
+            cursor: default; /* Remove pointer cursor from this area */
+        }
+        .request-actions-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            /* Ensures amount and icon stay together on the right */
+            flex-shrink: 0;
+            padding-left: 10px;
+            /* FIX for Vertical display of date/amount */
+            flex-direction: column; 
+            align-items: flex-end; 
+            gap: 2px;
+        }
+        .request-amount-row {
+            display: flex; /* Keep price and icon side-by-side */
+            align-items: center;
+            gap: 5px;
+        }
+        .request-amount {
+            font-weight: 600;
+        }
+        .request-date-small {
+            font-size: 10px;
+            color: #9ca3af;
+        }
+        .btn-info-view {
+            background: none;
+            border: none;
+            color: #3b82f6; /* Blue icon color */
+            cursor: pointer;
+            font-size: 16px;
+            padding: 5px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+        .btn-info-view:hover {
+            background-color: #eff6ff;
+        }
+        
+        /* Invoice Modal CSS */
+        .modal-overlay {
+            position: fixed; /* Anchor to viewport */
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none; 
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+        .modal-overlay.open {
+            display: flex !important; /* Force modal visible when open */
+        }
+        .modal-content.invoice-content {
+            max-width: 450px; 
+            padding: 0;
+            overflow: hidden;
+        }
+        #invoiceContent {
+            padding: 20px;
+            overflow-y: auto;
+            max-height: 80vh;
+        }
+    </style>
 </head>
 <body>
 <div class="app">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
         <div class="sidebar-header">
             <div class="logo-circle">
@@ -423,20 +567,17 @@ switch ($range) {
         </a>
     <?php endif; ?>
 
-    <a href="logout.php" class="nav-item logout-item">
+    <a href="login.php" class="nav-item logout-item">
         <i class="fas fa-right-from-bracket"></i>
         <span>Logout</span>
     </a>
 </nav>
     </aside>
 
-    <!-- MAIN AREA -->
     <div class="main">
 
-        <!-- TOPBAR -->
         <header class="topbar">
             <div class="topbar-left">
-                <!-- Sidebar toggle button -->
                 <button id="sidebarToggle" class="sidebar-toggle" aria-label="Toggle sidebar">
                     <i class="fas fa-angle-left"></i>
                 </button>
@@ -457,7 +598,6 @@ switch ($range) {
                         <i class="fas fa-user-md"></i>
                     </div>
                     <div class="user-text">
-                        <!-- Full name + role from session -->
                         <div class="user-name"><?php echo htmlspecialchars($fullname); ?></div>
                         <div class="user-role"><?php echo htmlspecialchars($displayRole); ?></div>
                     </div>
@@ -465,15 +605,12 @@ switch ($range) {
             </div>
         </header>
 
-        <!-- CONTENT -->
         <main class="content">
-            <!-- Page title -->
             <section class="page-header">
                 <h1>Dashboard</h1>
                 <p>Welcome back! Here’s what’s happening in P and A Laboratory today.</p>
             </section>
 
-            <!-- GLOBAL RANGE + DATE PICKER -->
             <section class="range-row">
                 <label>
                     Range:
@@ -495,9 +632,7 @@ switch ($range) {
                 </label>
             </section>
 
-            <!-- SUMMARY KPI CARDS (3 cards row) -->
             <section class="summary-grid">
-                <!-- Total Test Requests -->
                 <article class="summary-card">
                     <div class="summary-text">
                         <p class="summary-label">
@@ -520,7 +655,6 @@ switch ($range) {
                     </div>
                 </article>
 
-                <!-- Total Revenue -->
                 <article class="summary-card">
                     <div class="summary-text">
                         <p class="summary-label">
@@ -534,8 +668,7 @@ switch ($range) {
                             ₱<?php echo number_format($totalRevenue, 2); ?>
                         </p>
                         <div class="summary-trend positive">
-                            <i class="fas fa-arrow-trend-up"></i>
-                            <span>+8%</span>
+                            <i class="fas fa-peso-sign"></i>
                         </div>
                     </div>
                     <div class="summary-icon summary-icon-green">
@@ -543,7 +676,6 @@ switch ($range) {
                     </div>
                 </article>
 
-                <!-- Low Stock Items -->
                 <article class="summary-card">
                     <div class="summary-text">
                         <p class="summary-label">
@@ -563,9 +695,7 @@ switch ($range) {
                 </article>
             </section>
 
-            <!-- CHARTS / DIAGRAMS SUMMARY -->
             <section class="charts-grid">
-                <!-- Line chart for tests -->
                 <div class="panel chart-panel">
                     <div class="panel-header">
                         <span class="panel-title">Test Requests Trend</span>
@@ -573,7 +703,6 @@ switch ($range) {
                     <canvas id="testsChart"></canvas>
                 </div>
 
-                <!-- Revenue trend chart -->
                 <div class="panel chart-panel">
                     <div class="panel-header">
                         <span class="panel-title">Revenue</span>
@@ -582,9 +711,7 @@ switch ($range) {
                 </div>
             </section>
 
-            <!-- BOTTOM GRID: Recent Test Requests (left) + Low Stock Alerts (right) -->
             <section class="bottom-grid">
-                <!-- Recent Test Requests -->
                 <div class="panel panel-recent">
                     <div class="panel-header">
                         <span class="panel-title">Recent Test Requests</span>
@@ -592,32 +719,47 @@ switch ($range) {
 
                     <div id="recentRequestsContainer">
                         <?php if (!empty($recentRequests)): ?>
-                            <?php foreach ($recentRequests as $req): ?>
-                                <a
-                                    href="../php/patient_test_request.php?id=<?php echo (int)$req['id']; ?>"
-                                    class="request-card-link"
-                                >
-                                    <div class="request-card">
-                                        <div>
-                                            <div class="request-top-row">
-                                                <span class="request-id">
-                                                    TR-<?php echo str_pad($req['id'], 3, '0', STR_PAD_LEFT); ?>
-                                                </span>
-                                                <span class="status-chip <?php echo ($req['status'] === 'completed') ? 'status-completed' : 'status-pending'; ?>">
-                                                    <?php echo htmlspecialchars($req['status']); ?>
-                                                </span>
-                                            </div>
-                                            <p class="request-name"><?php echo htmlspecialchars($req['patient_name']); ?></p>
-                                            <p class="request-test"><?php echo htmlspecialchars($req['test_name']); ?></p>
+                            <?php foreach ($recentRequests as $req): 
+                                $testDisplay = htmlspecialchars($req['test_type'] ?? 'Test');
+                                if ($req['test_type'] === 'OTHERS' && !empty($req['other_test_name'])) {
+                                    $testDisplay = htmlspecialchars($req['other_test_name']);
+                                }
+                                if (!empty($req['package_name']) && $req['package_name'] !== 'NONE') {
+                                    $testDisplay .= ' + ' . htmlspecialchars($req['package_name']);
+                                }
+                                $displayDate = (new DateTime($req['request_datetime']))->format('M d, Y');
+                            ?>
+                                <div class="request-card view-info-card" data-id="<?php echo (int)$req['id']; ?>">
+                                    <div>
+                                        <div class="request-top-row">
+                                            <span class="request-id" style="color: #0ea5e9;">
+                                                REQ-<?php echo str_pad($req['id'], 3, '0', STR_PAD_LEFT); ?>
+                                            </span>
+                                            <span class="status-chip <?php echo (strtolower($req['status']) === 'completed') ? 'status-completed' : 'status-pending'; ?>">
+                                                <?php echo htmlspecialchars($req['status']); ?>
+                                            </span>
                                         </div>
-                                        <div class="request-amount">
-                                            ₱<?php echo number_format((float)$req['total_amount'], 2); ?>
-                                        </div>
+                                        <p class="request-name"><?php echo htmlspecialchars($req['patient_name']); ?></p>
+                                        
+                                        <p class="request-test"><?php echo $testDisplay; ?></p>
                                     </div>
-                                </a>
+                                    
+                                    <div class="request-actions-container">
+                                        <div class="request-amount-row">
+                                            <div class="request-amount">
+                                                ₱<?php echo number_format((float)$req['total_amount'], 2); ?>
+                                            </div>
+                                            <button class="btn-info-view" data-id="<?php echo (int)$req['id']; ?>" title="View Details/Receipt">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </div>
+                                        <span class="request-date-small">
+                                            <?php echo htmlspecialchars($displayDate); ?>
+                                        </span>
+                                    </div>
+                                </div>
                             <?php endforeach; ?>
                         <?php else: ?>
-                            <!-- Original static design as fallback -->
                             <div class="request-card">
                                 <div>
                                     <div class="request-top-row">
@@ -627,7 +769,13 @@ switch ($range) {
                                     <p class="request-name">Juan Dela Cruz</p>
                                     <p class="request-test">Hematology - CBC</p>
                                 </div>
-                                <div class="request-amount">₱350</div>
+                                <div class="request-actions-container">
+                                    <div class="request-amount-row">
+                                        <div class="request-amount">₱350</div>
+                                        <button class="btn-info-view" disabled title="View Details/Receipt"><i class="fas fa-eye"></i></button>
+                                    </div>
+                                    <span class="request-date-small">Dec 01, 2025</span>
+                                </div>
                             </div>
 
                             <div class="request-card">
@@ -639,13 +787,18 @@ switch ($range) {
                                     <p class="request-name">Maria Santos</p>
                                     <p class="request-test">Clinical Chemistry - FBS</p>
                                 </div>
-                                <div class="request-amount">₱180</div>
+                                <div class="request-actions-container">
+                                    <div class="request-amount-row">
+                                        <div class="request-amount">₱180</div>
+                                        <button class="btn-info-view" disabled title="View Details/Receipt"><i class="fas fa-eye"></i></button>
+                                    </div>
+                                    <span class="request-date-small">Dec 01, 2025</span>
+                                </div>
                             </div>
                         <?php endif; ?>
                     </div>
                 </div>
 
-                <!-- Low Stock Alerts (right side) -->
                 <aside class="panel panel-lowstock-small">
                     <div class="panel-header">
                         <div class="panel-header-left">
@@ -679,11 +832,11 @@ switch ($range) {
                                 </div>
                             <?php endforeach; ?>
                         <?php else: ?>
-                            <!-- Original static samples as fallback -->
                             <div class="small-stock-card">
                                 <h4>Blood Collection Tubes</h4>
                                 <div class="small-stock-row">
                                     <span class="small-stock-label">Current: 25 pcs</span>
+                                    <span class="small-stock-min">Min: 50</span>
                                     <span class="small-stock-min">Min: 50</span>
                                 </div>
                                 <div class="small-progress-bar">
@@ -709,7 +862,27 @@ switch ($range) {
     </div>
 </div>
 
-<!-- Pass chart data from PHP to JS -->
+<div class="modal-overlay" id="invoiceModal" style="display:none;">
+    <div class="modal-content invoice-content">
+        <div class="modal-header">
+            <h2 id="invoiceModalTitle">Invoice/Receipt</h2> 
+            <button class="modal-close" id="invoiceModalClose" type="button">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div id="invoiceContent" style="padding: 10px 0;">
+                <p style="text-align: center;">Loading invoice...</p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-primary" id="invoicePrintBtn">
+                <i class="fas fa-print"></i> Print
+            </button>
+        </div>
+    </div>
+</div>
+
 <script>
     window.testsChartData = {
         labels: <?php echo json_encode($testsChartLabels); ?>,
@@ -721,10 +894,7 @@ switch ($range) {
     };
 </script>
 
-<!-- Chart.js CDN -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<!-- Custom JS -->
 <script src="../js/dashboard.js"></script>
 </body>
 </html>
-

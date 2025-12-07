@@ -1,7 +1,7 @@
 /*
-* CSS for Laboratory Test Results Page (laboratory_test_results.css)
-* FINAL WORKING FIX: Unified Clean Card Style & Aggressive Table Fixes (No Wrap/No Color).
-*/
+ * File: laboratory_test_results.css
+ * FINAL WORKING FIX: Unified Clean Card Style & Aggressive Table Fixes (No Wrap/No Color).
+ */
 
 
 /* Main content area */
@@ -296,6 +296,15 @@
 }
 
 
+/* Specific color for the main 'View/Edit' button */
+
+.view-edit-btn {
+    color: #3b82f6;
+    background-color: #eff6ff;
+    border: 1px solid #dbeafe;
+}
+
+
 /* Status Colors */
 
 .ltr-table td:nth-child(7) {
@@ -312,7 +321,34 @@
 }
 
 
-/* MODAL STYLES */
+/* FIX: Status Badge Styling */
+
+.status-badge {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    align-self: center;
+    /* Ensure no black background/outline issues */
+    border: 1px solid transparent !important;
+}
+
+.status-completed {
+    background-color: #d1fae5 !important;
+    color: #059669 !important;
+    /* Green text */
+}
+
+.status-processing {
+    background-color: #fffbeb !important;
+    color: #b45309 !important;
+    /* Orange text */
+}
+
+
+/* ================== MODAL STYLES (3-Column Fix) ================== */
 
 .modal-overlay {
     position: fixed;
@@ -322,6 +358,7 @@
     height: 100%;
     background-color: rgba(0, 0, 0, 0.5);
     display: none;
+    /* Hidden by default */
     justify-content: center;
     align-items: center;
     z-index: 1000;
@@ -335,7 +372,16 @@
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
     width: 90%;
     max-width: 500px;
+    /* Default width (e.g., for Upload Modal) */
     position: relative;
+}
+
+
+/* Style for the wide modal (Details/Edit) */
+
+.modal-content.large-modal {
+    max-width: 700px;
+    /* Matches the width from the Test Request image */
 }
 
 .modal-header {
@@ -358,16 +404,25 @@
     color: #9ca3af;
 }
 
-.modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 20px;
-    padding-top: 15px;
-    border-top: 1px solid #e5e7eb;
+.modal-close:hover {
+    color: #333;
 }
 
+
+/* Form layout inside modals */
+
 .form-row {
+    margin-bottom: 15px;
+}
+
+
+/* CRITICAL FIX: 3-Column Layout for Details/Edit Modals */
+
+.form-row.form-row-3col {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    /* Spacing between columns */
     margin-bottom: 15px;
 }
 
@@ -379,10 +434,13 @@
     font-size: 0.9rem;
 }
 
-.form-row input[type="file"],
-.form-row select {
+
+/* CORRECTED TARGETING: Ensure inputs and selects inside the 3-column grid match the design */
+
+.form-row.form-row-3col input:not([type="file"]),
+.form-row.form-row-3col select {
     width: 100%;
-    padding: 10px;
+    padding: 8px 10px;
     border: 1px solid #d1d5db;
     border-radius: 6px;
     box-sizing: border-box;
@@ -390,16 +448,97 @@
     background-color: #ffffff;
 }
 
+
+/* Input styles applying to ALL modal inputs (read-only/editable) */
+
+.modal-content input:not([type="file"]),
+.modal-content select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    box-sizing: border-box;
+    font-size: 1rem;
+    background-color: #ffffff;
+}
+
+.form-row input[readonly],
+.form-row input[disabled] {
+    background-color: #f3f4f6;
+    /* Gray background for read-only fields */
+    color: #4b5563;
+}
+
+
+/* Styles for the simple file viewer modal */
+
+.modal-content.view-file-modal-content {
+    max-width: 90%;
+    height: 90%;
+    padding: 20px;
+}
+
+.modal-content.view-file-modal-content .modal-body {
+    height: calc(100% - 70px);
+    padding: 10px 0;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 10px;
+    border-top: 1px solid #eee;
+}
+
+.btn-secondary {
+    background-color: #e5e7eb;
+    color: #1f2937;
+    padding: 8px 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.btn-primary {
+    background-color: #007bff;
+    color: white;
+    padding: 8px 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+
+/* Small utility for hiding input type file */
+
+input[type="file"] {
+    padding: 3px 0 !important;
+    border: none !important;
+    background: none !important;
+}
+
+
+/* Message Box Styles */
+
 .message-box {
     max-width: 400px;
     text-align: center;
+    padding: 30px;
 }
 
 .message-box h3 {
+    font-size: 1.5em;
+    font-weight: 700;
     color: #10b981;
     margin-bottom: 10px;
 }
 
-.message-box.error h3 {
-    color: #ef4444;
+.message-box p {
+    font-size: 1em;
+    color: #374151;
+    margin-bottom: 20px;
 }

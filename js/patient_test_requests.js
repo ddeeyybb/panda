@@ -273,13 +273,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 loadRequestForEdit(id);
             } else if (btn.classList.contains("delete-btn")) {
                 confirmDelete(id);
-            } else if (btn.classList.contains("download-btn")) {
-                // Placeholder for downloading results
-                alert(`Downloading invoice/result for Request ID: ${id}`);
-            } else if (btn.classList.contains("upload-btn")) {
-                // Placeholder for uploading results
-                alert(`Opening upload dialog for Request ID: ${id}`);
             }
+            // Removed: Download and Upload button handlers
         });
     }
 
@@ -382,8 +377,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // ===== Filters (search, department, status) (Kept original logic) =====
+    // ===== Filters (search, department, status, date) =====
     const searchInput = document.getElementById("filterSearchBox");
+    // NEW: Date Filter Element
+    const dateRangeFilter = document.getElementById("dateRangeFilter");
     const deptFilter = document.getElementById("departmentFilter");
     const statusFilter = document.getElementById("statusFilter");
     const resetFilters = document.getElementById("resetFilters");
@@ -392,6 +389,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function applyFilters() {
         if (!tableBody) return;
+
+        // NOTE: Date filtering is now handled by PHP via page reload,
+        // so client-side filtering only applies to search, department, and status.
 
         const q = (searchInput && searchInput.value ? searchInput.value : "").toLowerCase();
         const dept = deptFilter ? deptFilter.value.toLowerCase() : "";
@@ -423,12 +423,37 @@ document.addEventListener("DOMContentLoaded", () => {
     if (deptFilter) deptFilter.addEventListener("change", applyFilters);
     if (statusFilter) statusFilter.addEventListener("change", applyFilters);
 
+    // NEW: Handler for date range filter (triggers page reload with URL parameter)
+    if (dateRangeFilter) {
+        dateRangeFilter.addEventListener("change", () => {
+            const selectedRange = dateRangeFilter.value;
+            const url = new URL(window.location.href);
+
+            if (selectedRange) {
+                url.searchParams.set('date_range', selectedRange);
+            } else {
+                url.searchParams.delete('date_range');
+            }
+
+            // Navigate to the updated URL, triggering the PHP server-side filter
+            window.location.href = url.toString();
+        });
+    }
+
+    // The reset button functionality is only visible for Admin, but this JS ensures 
+    // it resets client-side filters if they exist, then reloads to clear server-side date filter.
     if (resetFilters) {
         resetFilters.addEventListener("click", () => {
+            // Clear client-side filters (if user is Admin)
             if (searchInput) searchInput.value = "";
             if (deptFilter) deptFilter.value = "";
             if (statusFilter) statusFilter.value = "";
             applyFilters();
+
+            // Force reload without the date_range parameter
+            const url = new URL(window.location.href);
+            url.searchParams.delete('date_range');
+            window.location.href = url.toString();
         });
     }
 });

@@ -95,8 +95,8 @@
                     </div>
                 </div>
 
-                <nav class="nav-menu">
-    <a href="<?php echo $dashboardLink; ?>" class="nav-item">
+              <nav class="nav-menu">
+    <a href="dashboard.php" class="nav-item">
         <i class="fas fa-chart-line"></i>
         <span>Dashboard</span>
     </a>
@@ -130,7 +130,7 @@
         </a>
     <?php endif; ?>
 
-    <a href="../php/logout.php" class="nav-item logout-item">
+    <a href="login.php" class="nav-item logout-item">
         <i class="fas fa-right-from-bracket"></i>
         <span>Logout</span>
     </a>

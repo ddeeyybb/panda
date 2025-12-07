@@ -1,6 +1,7 @@
 /* ============================================
     GLOBAL RESET & BASE STYLE
 ============================================ */
+
 * {
     margin: 0;
     padding: 0;
@@ -14,17 +15,21 @@ body {
 }
 
 .app {
+    /* Ensures the app container is at least the screen height */
     min-height: 100vh;
 }
+
 
 /* ============================================
     SIDEBAR (FIXED)
 ============================================ */
+
 .sidebar {
     position: fixed;
     top: 0;
     left: 0;
-    height: 100vh;                /* full screen height */
+    height: 100vh;
+    /* full screen height */
     width: 240px;
     background: #3b65d7;
     color: white;
@@ -47,12 +52,14 @@ body {
     height: auto;
 }
 
+
 /* Sidebar Navigation */
+
 .nav-menu {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    flex: 1;   /* lets logout go to the bottom */
+    flex: 1;
 }
 
 .nav-item {
@@ -82,13 +89,17 @@ body {
     color: white;
 }
 
-/* Logout at bottom; creates big gap above */
+
+/* Logout at bottom */
+
 .logout-item {
     margin-top: auto;
     background: #2f52aa;
 }
 
+
 /* Collapsed sidebar */
+
 .sidebar.collapsed {
     width: 70px;
     padding-inline: 10px;
@@ -106,25 +117,32 @@ body {
     justify-content: center;
 }
 
+
 /* ============================================
     MAIN AREA (SHIFTS RIGHT OF FIXED SIDEBAR)
 ============================================ */
+
 .main {
-    margin-left: 240px;           /* same as sidebar width */
+    margin-left: 240px;
+    /* same as sidebar width */
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     transition: margin-left 0.25s ease;
 }
 
+
 /* When sidebar is collapsed, reduce margin */
+
 .main.collapsed-main {
     margin-left: 70px;
 }
 
+
 /* ============================================
     TOPBAR
 ============================================ */
+
 .topbar {
     background: white;
     border-bottom: 1px solid #ddd;
@@ -140,7 +158,9 @@ body {
     gap: 12px;
 }
 
+
 /* Sidebar toggle button */
+
 .sidebar-toggle {
     border: none;
     background: #e5e7eb;
@@ -148,8 +168,8 @@ body {
     width: 32px;
     height: 32px;
     display: flex;
-    align-items: center;
     justify-content: center;
+    align-items: center;
     cursor: pointer;
     font-size: 14px;
 }
@@ -202,9 +222,11 @@ body {
     color: gray;
 }
 
+
 /* ============================================
     CONTENT SECTION
 ============================================ */
+
 .content {
     padding: 26px;
 }
@@ -219,9 +241,40 @@ body {
     font-size: 14px;
 }
 
+
+/* ============================================
+    RANGE CONTROLS
+============================================ */
+
+.range-row {
+    margin-top: 10px;
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: #4b5563;
+    display: flex;
+    gap: 20px;
+}
+
+.range-row label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.range-row input[type="date"],
+.range-row .range-select {
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid #d1d5db;
+    font-size: 14px;
+    background: white;
+}
+
+
 /* ============================================
     SUMMARY KPI CARDS
 ============================================ */
+
 .summary-grid {
     margin-top: 20px;
     display: grid;
@@ -276,8 +329,8 @@ body {
     height: 48px;
     border-radius: 16px;
     display: flex;
-    align-items: center;
     justify-content: center;
+    align-items: center;
     font-size: 22px;
 }
 
@@ -296,9 +349,11 @@ body {
     color: #f97316;
 }
 
+
 /* ============================================
     GENERIC PANELS
 ============================================ */
+
 .panel {
     margin-top: 22px;
     padding: 18px 20px;
@@ -331,8 +386,8 @@ body {
     border-radius: 999px;
     border: 1px solid #bbdefb;
     display: flex;
-    align-items: center;
     justify-content: center;
+    align-items: center;
     color: #0284c7;
     font-size: 14px;
 }
@@ -342,9 +397,11 @@ body {
     color: #f97316;
 }
 
+
 /* ============================================
     CHARTS SECTION
 ============================================ */
+
 .charts-grid {
     margin-top: 22px;
     display: grid;
@@ -357,9 +414,11 @@ body {
     max-height: 260px;
 }
 
+
 /* ============================================
     BOTTOM GRID: RECENT + LOW STOCK
 ============================================ */
+
 .bottom-grid {
     margin-top: 22px;
     display: grid;
@@ -367,9 +426,18 @@ body {
     gap: 18px;
 }
 
+
 /* Recent Test Requests */
+
 .panel-recent {
     border-radius: 22px;
+}
+
+
+/* Main card wrapper FIX: ensure full height on the left for alignment */
+
+.panel-recent>div:last-child {
+    min-height: 300px;
 }
 
 .request-card {
@@ -380,6 +448,14 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+}
+
+
+/* Left side content */
+
+.request-card>div:first-child {
+    flex-grow: 1;
+    cursor: default;
 }
 
 .request-top-row {
@@ -422,12 +498,40 @@ body {
     color: #6b7280;
 }
 
+
+/* Right side actions and amount */
+
+.request-actions-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    padding-left: 10px;
+}
+
 .request-amount {
     font-weight: 600;
     font-size: 14px;
 }
 
+.btn-info-view {
+    background: none;
+    border: none;
+    color: #3b82f6;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 5px;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+}
+
+.btn-info-view:hover {
+    background-color: #eff6ff;
+}
+
+
 /* Small Low Stock panel */
+
 .panel-lowstock-small {
     border-radius: 22px;
 }
@@ -474,76 +578,89 @@ body {
     background: #f97316;
 }
 
+
+/* ============================================
+    MODAL STYLES (Invoice Modal)
+============================================ */
+
+
+/* CRITICAL FIX: Anchor modal to viewport */
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+}
+
+.modal-content.invoice-content {
+    background: #ffffff;
+    padding: 0;
+    /* Padding inside the content area */
+    border-radius: 18px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+    max-width: 450px;
+    overflow: hidden;
+    max-height: 90vh;
+}
+
+.modal-header {
+    padding: 15px 22px 10px 22px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h2 {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.modal-footer {
+    padding: 10px 22px 15px 22px;
+    border-top: 1px solid #e5e7eb;
+    margin-top: 10px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+
 /* ============================================
     RESPONSIVE
 ============================================ */
+
 @media (max-width: 1100px) {
     .summary-grid {
         grid-template-columns: 1fr 1fr;
     }
-
     .charts-grid {
         grid-template-columns: 1fr;
     }
-
     .bottom-grid {
         grid-template-columns: 1fr;
     }
 }
 
-
 @media (max-width: 700px) {
     .sidebar {
         display: none;
     }
-
     .main,
     .main.collapsed-main {
         margin-left: 0;
     }
-
     .search-box {
         width: 240px;
     }
-
     .summary-grid {
         grid-template-columns: 1fr;
     }
 }
-
-/* ===== Range controls (cards + charts) ===== */
-.range-row {
-    margin-top: 10px;
-    margin-bottom: 6px;
-    font-size: 12px;
-    color: #4b5563;
-}
-
-.range-row input[type="date"] {
-    padding: 4px 8px;
-    border-radius: 8px;
-    border: 1px solid #d1d5db;
-    font-size: 12px;
-    margin-left: 4px;
-}
-
-.range-row .range-hint {
-    font-size: 11px;
-    color: #9ca3af;
-    margin-left: 6px;
-}
-
-.card-range {
-    margin-left: 10px;
-}
-
-.card-range .range-select {
-    padding: 4px 8px;
-    border-radius: 999px;
-    border: 1px solid #d1d5db;
-    font-size: 11px;
-    background: #f9fafb;
-    outline: none;
-    cursor: pointer;
-}
-

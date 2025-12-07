@@ -1,5 +1,5 @@
 <?php
-// php/Activity_Logs.php (Main Viewer)
+// php/Activity_Logs.php (Main Viewer) - MODIFIED TABLE HEADERS
 session_start();
 require_once 'db_connect.php'; // Assumed connection file
 
@@ -27,11 +27,17 @@ $displayRole = 'Administrator'; // Confirmed admin role here
 $actionTypes = [
     'ALL',
     'LOGIN_SUCCESS',
+    'LOGOUT',
+    // Added Inventory Logs based on activity_logs_actions.php
+    'CATEGORY_ADD',
+    'ITEM_MOVEMENT_IN',
+    'ITEM_MOVEMENT_OUT',
+    'ITEM_UPDATE',
+    'ITEM_DELETE',
     'REQUEST_SAVED',
     'REQUEST_DELETED',
-    'INVENTORY_UPDATE',
     'USER_EDITED',
-    'LOGOUT'
+    'INVENTORY_UPDATE' // Already included, kept for filtering consistency
 ];
 
 // --- Define date range shortcuts for the filter dropdown ---
@@ -56,7 +62,6 @@ $dateRanges = [
     <link rel="stylesheet"
              href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
 
-    <!-- External CSS for global and local styles -->
     <link rel="stylesheet" href="../css/dashboard.css" />
     <link rel="stylesheet" href="../css/Activity_Logs.css" /> 
 </head>
@@ -70,48 +75,46 @@ $dateRanges = [
             </div>
         </div>
 
-        <nav class="nav-menu">
-            <a href="<?php echo $dashboardLink; ?>" class="nav-item">
-                <i class="fas fa-chart-line"></i>
-                <span>Dashboard</span>
-            </a>
+       <nav class="nav-menu">
+    <a href="dashboard.php" class="nav-item">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard</span>
+    </a>
 
-            <a href="inventory_view.php" class="nav-item">
-                <i class="fas fa-boxes-stacked"></i>
-                <span>Inventory</span>
-            </a>
+    <a href="inventory_view.php" class="nav-item">
+        <i class="fas fa-boxes-stacked"></i>
+        <span>Inventory</span>
+    </a>
+    <a href="patient_test_requests.php" class="nav-item">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Patient Test Request</span>
+    </a>
+    
+    <a href="laboratory_test_results.php" class="nav-item">
+        <i class="fas fa-flask"></i>
+        <span>Laboratory Test Results</span>
+    </a>
+    <a href="transactions_management.php" class="nav-item">
+        <i class="fas fa-chart-pie"></i>
+        <span>Transactions Management</span>
+    </a>
 
-            <a href="patient_test_requests.php" class="nav-item">
-                <i class="fas fa-file-invoice-dollar"></i>
-                <span>Patient Test Request</span>
-            </a>
+    <?php if ($role === 'admin'): ?>
+        <a href="user_management.php" class="nav-item">
+            <i class="fas fa-users-cog"></i>
+            <span>User Management</span>
+        </a>
+        <a href="activity_logs.php" class="nav-item active">
+            <i class="fas fa-list-check"></i>
+            <span>Activity Logs</span>
+        </a>
+    <?php endif; ?>
 
-            <a href="laboratory_test_results.php" class="nav-item">
-                <i class="fas fa-flask"></i>
-                <span>Laboratory Test Results</span>
-            </a>
-            <a href="#" class="nav-item">
-                <i class="fas fa-chart-pie"></i>
-                <span>Transactions Management</span>
-            </a>
-
-            <?php if ($role === 'admin'): ?>
-                <a href="user_management.php" class="nav-item">
-                    <i class="fas fa-users-cog"></i>
-                    <span>User Management</span>
-                </a>
-                <!-- NOTE: Corrected typo in href from activiy_logs.php to Activity_Logs.php -->
-                <a href="Activity_Logs.php" class="nav-item active">
-                    <i class="fas fa-list-check"></i>
-                    <span>Activity Logs</span>
-                </a>
-            <?php endif; ?>
-
-            <a href="../php/logout.php" class="nav-item logout-item">
-                <i class="fas fa-right-from-bracket"></i>
-                <span>Logout</span>
-            </a>
-        </nav>
+    <a href="login.php" class="nav-item logout-item">
+        <i class="fas fa-right-from-bracket"></i>
+        <span>Logout</span>
+    </a>
+</nav>
     </aside>
 
     <div class="main">
@@ -140,11 +143,10 @@ $dateRanges = [
         </header>
 
         <main class="content log-content">
-            <!-- Filter Strip for Logs (Controlled by JS) -->
             <section class="log-filter-strip">
                 <div class="log-search-box">
                     <i class="fas fa-search"></i>
-                    <input type="text" id="logSearchInput" placeholder="Search...">
+                    <input type="text" id="logSearchInput" placeholder="Search description, user, or IP address...">
                 </div>
 
                 <div class="log-filter-actions">
@@ -156,7 +158,6 @@ $dateRanges = [
                         <?php endforeach; ?>
                     </select>
                     
-                    <!-- NEW DATE RANGE SELECTOR -->
                     <select id="logDateRangeFilter" class="log-filter-select">
                         <?php foreach ($dateRanges as $value => $label): ?>
                             <option value="<?php echo htmlspecialchars($value); ?>">
@@ -166,7 +167,9 @@ $dateRanges = [
                     </select>
 
                     <input type="date" id="logDateInput" class="log-date-input">
-
+                    <button id="resetLogFilters" class="btn-secondary" type="button" title="Reset Filters">
+                        <i class="fas fa-undo"></i> Reset
+                    </button>
                 </div>
             </section>
 
@@ -175,18 +178,18 @@ $dateRanges = [
                     <table class="log-table">
                         <thead>
                             <tr>
-                                <th>User</th>
                                 <th>Timestamp</th>
+                                <th>User</th>
                                 <th>Role</th>
-                                <th>Status</th> 
                                 <th>Action Type</th>
-                                <th>Actions</th>
+                                <th>Details (Description)</th>
+                                <th>IP Address</th>
+                                <th>Status</th> 
                             </tr>
                         </thead>
                         <tbody id="activityLogsTableBody">
-                            <!-- Logs will be loaded here by JavaScript (activity_logs.js) -->
                             <tr>
-                                <td colspan="8" style="text-align: center; color: #9ca3af; padding: 20px;">
+                                <td colspan="7" style="text-align: center; color: #9ca3af; padding: 20px;">
                                     Loading activity logs...
                                 </td>
                             </tr>
@@ -197,7 +200,6 @@ $dateRanges = [
         </main>
     </div>
 </div>
-<!-- JS dependencies for dynamic loading and filtering -->
 <script src="../js/activity_logs.js"></script>
 </body>
 </html>

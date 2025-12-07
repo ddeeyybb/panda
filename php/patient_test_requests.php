@@ -53,10 +53,32 @@ if ($statCompleted && $statCompleted->num_rows > 0) {
     $completedToday = (int)$statCompleted->fetch_assoc()['c'];
 }
 
-// FETCH REQUESTS
+// FETCH REQUESTS - MODIFIED FOR DATE FILTERING
+$dateRange = $_GET['date_range'] ?? '';
+$whereClauses = [];
+
+switch ($dateRange) {
+    case 'today':
+        $whereClauses[] = "DATE(request_datetime) = CURDATE()";
+        break;
+    case 'last_week':
+        $whereClauses[] = "request_datetime >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)";
+        break;
+    case 'this_year':
+        $whereClauses[] = "YEAR(request_datetime) = YEAR(CURDATE())";
+        break;
+    // default: no filter applied
+}
+
+$whereSql = '';
+if (!empty($whereClauses)) {
+    $whereSql = ' WHERE ' . implode(' AND ', $whereClauses);
+}
+
 $reqSql = "
     SELECT *
     FROM patient_test_requests
+    {$whereSql}
     ORDER BY request_datetime DESC
 ";
 $requestsRes = $conn->query($reqSql);
@@ -172,8 +194,8 @@ if ($deptRes) {
             </div>
         </div>
 
-     <nav class="nav-menu">
-    <a href="<?php echo $dashboardLink; ?>" class="nav-item">
+    <nav class="nav-menu">
+    <a href="dashboard.php" class="nav-item">
         <i class="fas fa-chart-line"></i>
         <span>Dashboard</span>
     </a>
@@ -182,12 +204,11 @@ if ($deptRes) {
         <i class="fas fa-boxes-stacked"></i>
         <span>Inventory</span>
     </a>
-
     <a href="patient_test_requests.php" class="nav-item active">
         <i class="fas fa-file-invoice-dollar"></i>
         <span>Patient Test Request</span>
     </a>
-
+    
     <a href="laboratory_test_results.php" class="nav-item">
         <i class="fas fa-flask"></i>
         <span>Laboratory Test Results</span>
@@ -208,7 +229,7 @@ if ($deptRes) {
         </a>
     <?php endif; ?>
 
-    <a href="../php/logout.php" class="nav-item logout-item">
+    <a href="login.php" class="nav-item logout-item">
         <i class="fas fa-right-from-bracket"></i>
         <span>Logout</span>
     </a>
@@ -265,6 +286,14 @@ if ($deptRes) {
                 </div>
 
                 <div class="ptr-filter-actions">
+                    
+                    <select id="dateRangeFilter" class="ptr-filter-select">
+                        <option value="">All Dates</option>
+                        <option value="today" <?php echo $dateRange === 'today' ? 'selected' : ''; ?>>Today</option>
+                        <option value="last_week" <?php echo $dateRange === 'last_week' ? 'selected' : ''; ?>>Last 7 Days</option>
+                        <option value="this_year" <?php echo $dateRange === 'this_year' ? 'selected' : ''; ?>>This Year</option>
+                    </select>
+
                     <select id="departmentFilter" class="ptr-filter-select">
                         <option value="">All Departments</option>
                         <?php foreach ($departments as $deptName): ?>
@@ -281,9 +310,11 @@ if ($deptRes) {
                         <option value="Completed">Completed</option>
                     </select>
 
+                    <?php if ($role === 'admin'): ?>
                     <button id="resetFilters" class="btn-secondary" type="button">
                         Reset
                     </button>
+                    <?php endif; ?>
 
                     <button class="btn-primary" type="button" id="btnNewRequest">
                         <i class="fas fa-plus"></i>
@@ -347,14 +378,6 @@ if ($deptRes) {
 <td class="actions-cell">
                                         <div class="action-buttons">
                                             
-                                            <button class="action-btn download-btn" data-id="<?php echo $row['id']; ?>" title="Download Result">
-                                                <i class="fas fa-arrow-down"></i>
-                                            </button>
-
-                                            <button class="action-btn upload-btn" data-id="<?php echo $row['id']; ?>" title="Upload Result">
-                                                <i class="fas fa-arrow-up"></i>
-                                            </button>
-
                                             <button class="action-btn edit-btn" data-id="<?php echo $row['id']; ?>" title="Edit Request">
                                                 <i class="fas fa-pen"></i>
                                             </button>

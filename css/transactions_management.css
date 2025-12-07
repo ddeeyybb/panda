@@ -53,8 +53,8 @@ hr {
 .inv-summary-grid {
     margin-top: 18px;
     display: grid;
-    /* Sets the layout to 3 columns per row */
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Sets the layout to 5 columns per row */
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 18px;
 }
 
@@ -100,57 +100,19 @@ hr {
     color: #059669;
 }
 
-
-/* Ensure specific value colors are maintained */
-
-.inv-summary-value.low {
-    color: #007bff;
-}
-
-.inv-summary-value.financial {
-    color: #059669;
-}
-
-
-/* Ensure specific value colors are maintained */
-
-.inv-summary-value.low {
-    color: #007bff;
-}
-
-.inv-summary-value.financial {
-    color: #059669;
-}
-
-
-/* ... rest of the .inv styles ... */
-
-
-/* Specific colors for values that are exceptions/financials */
-
-.inv-summary-value.low {
-    color: #007bff;
-    /* Blue, matching 'Pending Today' in your example image */
-}
-
-.inv-summary-value.financial {
-    color: #059669;
-    /* Green, matching 'Completed Today' in your example image */
+.inv-summary-value.completed-req {
+    color: #16a34a;
+    /* Distinct green for completed requests */
 }
 
 
 /* ================== Search and Filter Strip (CRITICAL ALIGNMENT FIX) ================== */
 
-
-/* This section is the core fix to match the second image's filter bar */
-
 .inv-search-strip {
     margin-top: 0;
-    /* Remove top margin, handled by gap in content */
     background: #ffffff;
     border-radius: 18px;
     padding: 14px 18px;
-    /* Increased padding */
     border: 1px solid #e5e7eb;
     box-shadow: 0 4px 15px rgba(15, 23, 42, 0.05);
     display: flex;
@@ -169,7 +131,6 @@ hr {
     padding: 10px 14px;
     min-width: 250px;
     height: 40px;
-    /* Set a fixed height for consistent look */
 }
 
 .inv-search-box input {
@@ -180,9 +141,6 @@ hr {
     width: 100%;
 }
 
-
-/* New wrapper for all right-side actions to ensure proper spacing and alignment */
-
 .inv-search-actions {
     display: flex;
     align-items: center;
@@ -191,16 +149,11 @@ hr {
 }
 
 .inv-filter-wrapper {
-    /* Styles for the "All Categories" dropdown wrapper */
     border-radius: 12px;
     padding: 0 0 0 12px;
-    /* Adjusted padding to look like the second image's dropdown */
     border: 1px solid #d1d5db;
-    /* Add border for definition */
     background: #ffffff;
-    /* White background for the dropdown */
     height: 40px;
-    /* Match the height of the search box */
     display: flex;
     align-items: center;
     gap: 5px;
@@ -217,9 +170,7 @@ hr {
     font-size: 14px;
     cursor: pointer;
     padding: 8px 12px 8px 0;
-    /* Padding inside the dropdown */
     height: 100%;
-    /* Fill wrapper height */
 }
 
 .inv-export-btn {
@@ -227,7 +178,6 @@ hr {
     border: none;
     border-radius: 12px;
     padding: 10px 15px;
-    /* Matched height to filter/search */
     cursor: pointer;
     font-size: 14px;
     font-weight: 500;
@@ -247,7 +197,6 @@ hr {
 
 .inv-table-card {
     margin-top: 0;
-    /* Remove top margin, handled by gap in content */
     background: #ffffff;
     border-radius: 18px;
     box-shadow: 0 8px 25px rgba(15, 23, 42, 0.06);
@@ -258,7 +207,6 @@ hr {
 
 .inv-table-header-row {
     margin-bottom: 15px;
-    /* Space between title and table */
 }
 
 .inv-table-header-row h2 {
@@ -277,6 +225,7 @@ hr {
     border-collapse: collapse;
     min-width: 1300px;
     font-size: 13px;
+    table-layout: fixed;
 }
 
 .inventory-table thead th {
@@ -294,7 +243,68 @@ hr {
     border-bottom: 1px solid #e5e7eb;
     font-size: 13px;
     white-space: nowrap;
-    /* CRITICAL FIX: Ensure no text wrapping */
+}
+
+
+/* --- REQUEST LOG TABLE COLUMN SIZING FIX (Targeting #requestsTable) --- */
+
+
+/* Note: The Request Log table has 6 columns total (Code, Patient, Date/Time, Dept, Status, Total) */
+
+#requestsTable {
+    min-width: 850px;
+    table-layout: fixed;
+}
+
+
+/* 1. Request Code */
+
+#requestsTable th:nth-child(1),
+#requestsTable td:nth-child(1) {
+    width: 15%;
+}
+
+
+/* 2. Patient Name (Flexibly expands) */
+
+#requestsTable th:nth-child(2),
+#requestsTable td:nth-child(2) {
+    width: 25%;
+}
+
+
+/* 3. Date/Time */
+
+#requestsTable th:nth-child(3),
+#requestsTable td:nth-child(3) {
+    width: 18%;
+}
+
+
+/* 4. Department */
+
+#requestsTable th:nth-child(4),
+#requestsTable td:nth-child(4) {
+    width: 17%;
+}
+
+
+/* 5. Status (Tightly sized) */
+
+#requestsTable th:nth-child(5),
+#requestsTable td:nth-child(5) {
+    width: 13%;
+    min-width: 90px;
+}
+
+
+/* 6. Total (₱) (Tightly sized and right aligned) */
+
+#requestsTable th:nth-child(6),
+#requestsTable td:nth-child(6) {
+    width: 12%;
+    min-width: 100px;
+    text-align: right;
 }
 
 
@@ -314,22 +324,18 @@ tr.low-stock {
 }
 
 
-/* Mini Action Buttons - Adjust colors/styles to match second image's actions */
+/* Mini Action Buttons - Only EDIT and DELETE remain */
 
 .inventory-actions-col {
     white-space: nowrap;
     display: flex;
-    /* Display actions horizontally */
     gap: 4px;
-    /* Space between actions */
 }
 
 .btn-mini {
     width: 32px;
-    /* Slightly larger targets */
     height: 32px;
     border-radius: 12px;
-    /* Square/rounded corners like the second image */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -341,38 +347,13 @@ tr.low-stock {
 }
 
 
-/* Replicate the specific color scheme from the second image's action buttons */
-
-
-/* Supply In (Green) */
-
-.btn-in {
-    color: #16a34a;
-    background-color: #ecfdf5;
-    border: none;
-}
-
-
-/* Supply Out (Red) */
-
-.btn-out {
-    color: #ef4444;
-    background-color: #fef2f2;
-    border: none;
-}
-
-
-/* Edit (Blue/Orange/Yellow in the second image? Using a lighter blue for consistency) */
+/* ACTION BUTTONS: Only EDIT and DELETE remain */
 
 .btn-edit {
     color: #f59e0b;
-    /* Yellow/Orange tone from second image */
     background-color: #fffbeb;
     border: none;
 }
-
-
-/* Delete (Red - kept the original trash icon button style) */
 
 .btn-delete {
     color: #ef4444;
@@ -381,15 +362,11 @@ tr.low-stock {
 }
 
 
-/* You might need to adjust the specific color codes (e.g., #f59e0b) to perfectly match your second image's action buttons. */
-
-
-/* Movement Labels */
+/* MOVEMENT LOG STYLES */
 
 .movement-type {
     padding: 2px 8px;
     border-radius: 8px;
-    /* Slightly more rounded */
     font-weight: 600;
     font-size: 12px;
     text-transform: uppercase;
@@ -427,7 +404,6 @@ tr.low-stock {
     padding: 20px 22px;
     box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
     max-width: 90%;
-    /* Added max width for responsiveness */
 }
 
 .form-row {

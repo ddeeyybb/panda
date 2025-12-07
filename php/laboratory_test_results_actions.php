@@ -16,16 +16,83 @@ $fullname = $_SESSION['fullname'];
 $uploadDir = '../uploads/results/'; // IMPORTANT: Make sure this directory exists and is writable!
 
 
-// Helper function for logging activity (assuming you have an 'activity_logs' table)
+// Helper function for logging activity (assuming you have an 'activity_log' table)
 function logActivity($conn, $user_id, $activity_type, $description) {
-    $stmt = $conn->prepare("INSERT INTO activity_logs (user_id, activity_type, description) VALUES (?, ?, ?)");
+    // Note: activity_log table structure is assumed from the SQL dump
+    $stmt = $conn->prepare("INSERT INTO activity_log (user_id, action_type, description) VALUES (?, ?, ?)");
     $stmt->bind_param("iss", $user_id, $activity_type, $description);
     $stmt->execute();
     $stmt->close();
 }
 
+// Helper function to fetch request details by ID
+function fetch_request_details($conn, $id) {
+    $sql = "SELECT id, request_code, request_datetime, patient_name, patient_age, department, priority, status, test_type, other_test_name, package_name, total_amount, ordered_by, result_file_name FROM patient_test_requests WHERE id = ?";
+    $stmt = $conn->prepare($sql);
+    if ($stmt) {
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $request = $result->fetch_assoc();
+        $stmt->close();
+        return $request;
+    }
+    return null;
+}
+
 
 switch ($action) {
+    
+    // ACTION 1: Fetch request details for the View Modal (GET)
+    case 'fetch_request_details':
+        $id = $_GET['request_id'] ?? null;
+        if ($id) {
+            $request = fetch_request_details($conn, $id);
+            if ($request) {
+                echo json_encode(['success' => true, 'request' => $request]);
+                exit;
+            } else {
+                echo json_encode(['success' => false, 'message' => 'Request not found.']);
+                exit;
+            }
+        }
+        $response['message'] = 'Invalid request ID.';
+        break;
+
+    // ACTION 2: Update status only from the details modal (POST)
+    case 'update_result_status':
+        $request_id = (int)($_POST['request_id'] ?? 0);
+        $status = $_POST['status'] ?? '';
+        
+        if ($request_id === 0 || empty($status)) {
+            $response['message'] = 'Missing request ID or status.';
+            break;
+        }
+
+        // Only update completion_datetime if status is set to 'Completed'
+        $completionSql = $status === 'Completed' ? ', completion_datetime = NOW()' : '';
+
+        $sql = "UPDATE patient_test_requests SET status = ? {$completionSql}, updated_at = NOW() WHERE id = ?";
+        $stmt = $conn->prepare($sql);
+        
+        if ($stmt === false) {
+            $response['message'] = 'Database error: ' . $conn->error;
+            break;
+        }
+
+        $stmt->bind_param("si", $status, $request_id);
+        
+        if ($stmt->execute()) {
+            $response['success'] = true;
+            $response['message'] = "Status updated to {$status} successfully!";
+            logActivity($conn, $user_id, 'Result Status Update', "Updated status for request ID: {$request_id} to {$status}");
+        } else {
+            $response['message'] = 'Failed to update database: ' . $stmt->error;
+        }
+        $stmt->close();
+        break;
+
+    // ACTION 3: Upload/Replace result file (POST)
     case 'upload_result':
         // Check for required fields
         $request_id = (int)($_POST['request_id'] ?? 0);
@@ -122,6 +189,7 @@ switch ($action) {
         }
         break;
 
+    // ACTION 4: Delete result file (POST, Admin only)
     case 'delete_result':
         $request_id = (int)($_POST['request_id'] ?? 0);
         
@@ -169,6 +237,7 @@ switch ($action) {
         }
         break;
 
+    // ACTION 5: Download result file (GET)
     case 'download_result':
         $request_id = (int)($_GET['request_id'] ?? 0);
 
@@ -220,6 +289,7 @@ switch ($action) {
         }
         break;
         
+    // ACTION 6: Get file link for viewer (GET)
     case 'view_result_link':
         $request_id = (int)($_GET['request_id'] ?? 0);
         
@@ -237,9 +307,8 @@ switch ($action) {
 
         if ($row && !empty($row['result_file_name'])) {
             $response['success'] = true;
-            // Provide a link to the file. For security, it's better to stream it through a secure script, 
-            // but for a simple internal link, this will point to the file in the uploads folder.
-            $response['file_url'] = str_replace('..', '', $uploadDir) . $row['result_file_name']; // IMPORTANT: Remove '..' for the URL path
+            // Provide a link to the file. IMPORTANT: Remove '..' for the URL path
+            $response['file_url'] = str_replace('..', '', $uploadDir) . $row['result_file_name']; 
             $response['message'] = 'File URL retrieved.';
         } else {
             $response['message'] = 'No result file found.';

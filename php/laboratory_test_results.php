@@ -1,7 +1,7 @@
 <?php
 // php/laboratory_test_results.php
 session_start();
-require_once 'db_connect.php'; // Ensure this path is correct for your setup
+require_once 'db_connect.php'; 
 
 // Redirect if not logged in
 if (!isset($_SESSION['user_id'])) {
@@ -23,17 +23,13 @@ if ($role === 'admin') {
 }
 
 // --- RESULTS SUMMARY STATS ---
-// Total requests with results (Completed/Processing are likely)
 $totalResults = 0;
 $statTotal = $conn->query("SELECT COUNT(*) AS c FROM patient_test_requests WHERE status IN ('Processing', 'Completed')");
 if ($statTotal && $statTotal->num_rows > 0) {
     $totalResults = (int)$statTotal->fetch_assoc()['c'];
 }
 
-// Results uploaded today
 $resultsUploadedToday = 0;
-// Note: This relies on a separate table or a proper 'result_upload_datetime' field in patient_test_requests
-// Assuming for now a simple check on 'status' change to 'Completed' today.
 $statCompleted = $conn->query("
     SELECT COUNT(*) AS c 
     FROM patient_test_requests 
@@ -43,7 +39,6 @@ if ($statCompleted && $statCompleted->num_rows > 0) {
     $resultsUploadedToday = (int)$statCompleted->fetch_assoc()['c'];
 }
 
-// Requests still processing (Processing/Pending)
 $processingCount = 0;
 $statProcessing = $conn->query("
     SELECT COUNT(*) AS c 
@@ -54,12 +49,33 @@ if ($statProcessing && $statProcessing->num_rows > 0) {
     $processingCount = (int)$statProcessing->fetch_assoc()['c'];
 }
 
+// --- FILTERING LOGIC ---
+$dateRange = $_GET['date_range'] ?? '';
+$whereClauses = ["status IN ('Processing', 'Completed')"];
+
+switch ($dateRange) {
+    case 'today':
+        $whereClauses[] = "DATE(request_datetime) = CURDATE()";
+        break;
+    case 'last_week':
+        $whereClauses[] = "request_datetime >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)";
+        break;
+    case 'this_year':
+        $whereClauses[] = "YEAR(request_datetime) = YEAR(CURDATE())";
+        break;
+}
+
+$whereSql = '';
+if (!empty($whereClauses)) {
+    $whereSql = ' WHERE ' . implode(' AND ', $whereClauses);
+}
+
+
 // FETCH REQUESTS FOR RESULTS MANAGEMENT
-// Only fetch requests that are 'Processing' or 'Completed'
 $reqSql = "
     SELECT id, request_code, patient_name, patient_age, test_type, other_test_name, package_name, department, priority, status, request_datetime, total_amount, ordered_by, result_file_name
     FROM patient_test_requests
-    WHERE status IN ('Processing', 'Completed')
+    {$whereSql}
     ORDER BY request_datetime DESC
 ";
 $requestsRes = $conn->query($reqSql);
@@ -94,47 +110,46 @@ if ($deptRes) {
             </div>
         </div>
 
-      <nav class="nav-menu">
-        <a href="<?php echo $dashboardLink; ?>" class="nav-item">
-            <i class="fas fa-chart-line"></i>
-            <span>Dashboard</span>
-        </a>
+  <nav class="nav-menu">
+    <a href="dashboard.php" class="nav-item">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard</span>
+    </a>
 
-        <a href="inventory_view.php" class="nav-item">
-            <i class="fas fa-boxes-stacked"></i>
-            <span>Inventory</span>
-        </a>
+    <a href="inventory_view.php" class="nav-item">
+        <i class="fas fa-boxes-stacked"></i>
+        <span>Inventory</span>
+    </a>
+    <a href="patient_test_requests.php" class="nav-item">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Patient Test Request</span>
+    </a>
+    
+    <a href="laboratory_test_results.php" class="nav-item active">
+        <i class="fas fa-flask"></i>
+        <span>Laboratory Test Results</span>
+    </a>
+    <a href="transactions_management.php" class="nav-item">
+        <i class="fas fa-chart-pie"></i>
+        <span>Transactions Management</span>
+    </a>
 
-        <a href="patient_test_requests.php" class="nav-item">
-            <i class="fas fa-file-invoice-dollar"></i>
-            <span>Patient Test Request</span>
+    <?php if ($role === 'admin'): ?>
+        <a href="user_management.php" class="nav-item">
+            <i class="fas fa-users-cog"></i>
+            <span>User Management</span>
         </a>
+        <a href="activity_logs.php" class="nav-item">
+            <i class="fas fa-list-check"></i>
+            <span>Activity Logs</span>
+        </a>
+    <?php endif; ?>
 
-        <a href="laboratory_test_results.php" class="nav-item active">
-            <i class="fas fa-flask"></i>
-            <span>Laboratory Test Results</span>
-        </a>
-        <a href="transactions_management.php" class="nav-item">
-            <i class="fas fa-chart-pie"></i>
-            <span>Transactions Management</span>
-        </a>
-
-        <?php if ($role === 'admin'): ?>
-            <a href="user_management.php" class="nav-item">
-                <i class="fas fa-users-cog"></i>
-                <span>User Management</span>
-            </a>
-            <a href="activity_logs.php" class="nav-item">
-                <i class="fas fa-list-check"></i>
-                <span>Activity Logs</span>
-            </a>
-        <?php endif; ?>
-
-        <a href="../php/logout.php" class="nav-item logout-item">
-            <i class="fas fa-right-from-bracket"></i>
-            <span>Logout</span>
-        </a>
-    </nav>
+    <a href="login.php" class="nav-item logout-item">
+        <i class="fas fa-right-from-bracket"></i>
+        <span>Logout</span>
+    </a>
+</nav>
     </aside>
 
     <div class="main">
@@ -187,6 +202,13 @@ if ($deptRes) {
                 </div>
 
                 <div class="ltr-filter-actions">
+                    <select id="dateRangeFilter" class="ltr-filter-select">
+                        <option value="">All Dates</option>
+                        <option value="today" <?php echo $dateRange === 'today' ? 'selected' : ''; ?>>Today</option>
+                        <option value="last_week" <?php echo $dateRange === 'last_week' ? 'selected' : ''; ?>>Last 7 Days</option>
+                        <option value="this_year" <?php echo $dateRange === 'this_year' ? 'selected' : ''; ?>>This Year</option>
+                    </select>
+
                     <select id="departmentFilter" class="ltr-filter-select">
                         <option value="">All Departments</option>
                         <?php foreach ($departments as $deptName): ?>
@@ -202,9 +224,11 @@ if ($deptRes) {
                         <option value="Completed">Completed</option>
                     </select>
 
+                    <?php if ($role === 'admin'): ?>
                     <button id="resetFilters" class="btn-secondary" type="button">
                         Reset
                     </button>
+                    <?php endif; ?>
                     </div>
             </section>
 
@@ -237,7 +261,7 @@ if ($deptRes) {
                                     $testLabel .= ' + ' . $row['package_name'];
                                 }
                                 $displayCode = $row['request_code'] ?? ('PT-' . str_pad($row['id'], 5, '0', STR_PAD_LEFT));
-                                $hasResult = !empty($row['result_file_name']); // Check if a result file is linked
+                                $statusClass = strtolower($row['status']);
                                 ?>
                                 <tr
                                     data-patient="<?php echo strtolower(htmlspecialchars($row['patient_name'])); ?>"
@@ -246,32 +270,28 @@ if ($deptRes) {
                                     data-status="<?php echo strtolower(htmlspecialchars($row['status'])); ?>"
                                     data-id="<?php echo $row['id']; ?>" 
                                 >
-                                    <td><?php echo htmlspecialchars($displayCode); ?></td>
+                                    <td>
+                                        <a href="#" class="request-code-link" data-id="<?php echo $row['id']; ?>">
+                                            <?php echo htmlspecialchars($displayCode); ?>
+                                        </a>
+                                    </td>
                                     <td><?php echo htmlspecialchars($row['patient_name']); ?></td>
                                     <td><?php echo htmlspecialchars($row['patient_age']); ?></td>
                                     <td><?php echo htmlspecialchars($testLabel); ?></td>
                                     <td><?php echo htmlspecialchars($row['department']); ?></td>
                                     <td><?php echo htmlspecialchars($row['priority']); ?></td>
-                                    <td><?php echo htmlspecialchars($row['status']); ?></td>
+                                    <td>
+                                        <span class="status-badge status-<?php echo $statusClass; ?>">
+                                            <?php echo htmlspecialchars($row['status']); ?>
+                                        </span>
+                                    </td>
                                     <td><?php echo htmlspecialchars($row['request_datetime']); ?></td>
                                     <td><?php echo number_format((float)$row['total_amount'], 2); ?></td>
                                     
                                     <td class="actions-cell">
                                         <div class="action-buttons">
-                                            <button class="action-btn upload-btn" data-id="<?php echo $row['id']; ?>" title="<?php echo $hasResult ? 'Replace Result File' : 'Upload Result File'; ?>">
-                                                <i class="fas fa-file-arrow-up"></i>
-                                            </button>
-
-                                            <button class="action-btn view-btn" data-id="<?php echo $row['id']; ?>" title="View Result Details/File" <?php echo $hasResult ? '' : 'disabled'; ?>>
-                                                <i class="fas fa-eye"></i>
-                                            </button>
-                                            
-                                            <button class="action-btn download-btn" data-id="<?php echo $row['id']; ?>" title="Download Result" <?php echo $hasResult ? '' : 'disabled'; ?>>
-                                                <i class="fas fa-download"></i>
-                                            </button>
-
-                                            <button class="action-btn delete-btn" data-id="<?php echo $row['id']; ?>" title="Delete Result File" <?php echo $hasResult ? '' : 'disabled'; ?>>
-                                                <i class="fas fa-trash-can"></i>
+                                            <button class="action-btn view-edit-btn" data-id="<?php echo $row['id']; ?>" title="View/Manage Status">
+                                                <i class="fas fa-file-pen"></i>
                                             </button>
                                         </div>
                                     </td>
@@ -290,38 +310,99 @@ if ($deptRes) {
     </div>
 </div>
 
-<div class="modal-overlay" id="uploadModal">
-    <div class="modal-content">
+<div class="modal-overlay" id="detailsModal" style="display:none;">
+    <div class="modal-content large-modal compact-content-fix"> 
         <div class="modal-header">
-            <h2 id="uploadModalTitle">Upload Test Result</h2> 
-            <button class="modal-close" id="uploadModalClose" type="button">
+            <h2 id="detailsModalTitle">View Test Result Details</h2> 
+            <button class="modal-close" id="detailsModalClose" type="button">
                 <i class="fas fa-times"></i>
             </button>
         </div>
 
-        <form id="uploadForm" enctype="multipart/form-data">
-            <input type="hidden" name="request_id" id="uploadRequestId" value=""> 
-            <input type="hidden" name="action" value="upload_result">
+        <form id="detailsForm">
+            <input type="hidden" name="request_id" id="detailsRequestId" value=""> 
+            <input type="hidden" name="action" id="detailsAction" value="update_result_status"> 
 
-            <div class="form-row" style="display: block;">
-                <label for="resultFile">Select Result File (PDF/Image only, max 5MB)</label>
-                <input type="file" name="result_file" id="resultFile" accept=".pdf, .jpg, .jpeg, .png" required>
+            <h3 style="font-weight: 600; font-size: 1.1em; margin-bottom: 10px;">Request Information</h3>
+            <div class="form-row form-row-3col">
+                <label>
+                    Request Date &amp; Time
+                    <input type="text" id="detailsRequestDatetime" readonly>
+                </label>
+                <label>
+                    Patient Name
+                    <input type="text" id="detailsPatientName" readonly>
+                </label>
+                <label>
+                    Age
+                    <input type="number" id="detailsPatientAge" readonly>
+                </label>
+            </div>
+
+            <div class="form-row form-row-3col">
+                <label>
+                    Department
+                    <input type="text" id="detailsDepartment" readonly>
+                </label>
+                <label>
+                    Priority
+                    <input type="text" id="detailsPriority" readonly>
+                </label>
+                <label>
+                    Ordered By
+                    <input type="text" id="detailsOrderedBy" readonly>
+                </label>
             </div>
             
-            <div class="form-row" style="display: block; margin-top: 15px;">
-                <label for="completionStatus">Update Status (Optional)</label>
-                <select name="completion_status" id="completionStatus">
-                    <option value="">Keep Current Status</option>
-                    <option value="Processing">Processing</option>
-                    <option value="Completed">Completed</option>
-                </select>
+            <hr style="margin-top: 15px; margin-bottom: 15px;">
+
+            <h3 style="font-weight: 600; font-size: 1.1em; margin-bottom: 10px;">Test & Status</h3>
+            <div class="form-row form-row-3col">
+                <label>
+                    Test / Package
+                    <input type="text" id="detailsTestPackage" readonly>
+                </label>
+                <label>
+                    Total Amount (₱)
+                    <input type="text" id="detailsTotalAmount" readonly>
+                </label>
+                <label>
+                    Current Status
+                    <select name="status" id="detailsStatus" required>
+                        <option value="Processing">Processing</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </label>
             </div>
+            
+            <hr style="margin-top: 25px; margin-bottom: 15px;">
 
             <div class="modal-footer">
-                <button type="button" class="btn-secondary" id="uploadModalCancel">Cancel</button>
-                <button type="submit" class="btn-primary" id="uploadFormSubmitBtn">Upload Result</button>
+                <button type="button" class="btn-secondary" id="detailsModalCancel">Cancel</button>
+                <button type="submit" class="btn-primary" id="detailsFormSubmitBtn">Update Status</button>
             </div>
         </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="invoiceModal" style="display:none;">
+    <div class="modal-content invoice-content">
+        <div class="modal-header">
+            <h2 id="invoiceModalTitle">Invoice/Receipt</h2> 
+            <button class="modal-close" id="invoiceModalClose" type="button">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div id="invoiceContent" style="padding: 10px 0;">
+                <p style="text-align: center;">Loading invoice...</p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-primary" id="invoicePrintBtn">
+                <i class="fas fa-print"></i> Print
+            </button>
+        </div>
     </div>
 </div>
 
@@ -335,6 +416,10 @@ if ($deptRes) {
 </div>
 
 
+<script>
+    const API_ACTION_URL = '../php/laboratory_test_results_actions.php';
+    const CURRENT_USER_NAME = '<?php echo htmlspecialchars($fullname); ?>';
+</script>
 <script src="../js/laboratory_test_results.js"></script>
 </body>
 </html>

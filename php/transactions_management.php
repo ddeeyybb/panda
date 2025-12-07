@@ -21,87 +21,42 @@ if ($role === 'admin') {
     $displayRole = 'Staff';
 }
 
-// --- DATA FETCHING ---
-
-// 1. FETCH CATEGORIES (for filter and modal)
-$categories = [];
-$catSql  = "SELECT id, name FROM inventory_categories ORDER BY name";
-$catRes  = $conn->query($catSql);
-if ($catRes) {
-    while ($row = $catRes->fetch_assoc()) {
-        $categories[] = $row;
-    }
-}
-
-// 2. FETCH CURRENT INVENTORY ITEMS (for the main table)
-$itemSql = "SELECT i.*, c.name AS category_name
-            FROM inventory_items i
-            LEFT JOIN inventory_categories c ON i.category_id = c.id
-            ORDER BY c.name, i.item_name";
-$result = $conn->query($itemSql);
-
-// 3. FETCH RECENT INVENTORY MOVEMENTS (for the history log)
-$movementSql = "SELECT 
-    m.*, 
-    i.item_name, 
-    u.fullname AS user_name
-FROM 
-    inventory_movements m
-LEFT JOIN 
-    inventory_items i ON m.item_id = i.id
-LEFT JOIN
-    users u ON m.user_id = u.user_id /* Assumes users PK is user_id */
-ORDER BY m.movement_date DESC
-LIMIT 50";
-$movementsResult = $conn->query($movementSql);
-
-
-// 4. SUMMARY STATS & FINANCIALS
+// --- DATA FETCHING & SUMMARY STATS ---
 $totalItems      = 0;
 $lowStockItems   = 0;
 $categoryCount   = 0;
 $totalRevenue    = 0.00;
-$totalStockValue = 0.00; // Final computed value of inventory on hand
+$totalStockValue = 0.00; 
+$completedRequests = 0; 
+$allRequestsCount = 0;
 
 // --- Calculation Section ---
 
-// Total items count
-$statTotalRes = $conn->query("SELECT COUNT(*) AS c FROM inventory_items");
-if ($statTotalRes && $statTotalRes->num_rows > 0) {
-    $totalItems = (int)$statTotalRes->fetch_assoc()['c'];
-}
-
-// Low stock items count
+// Total Items, Low Stock, and Total Stock Value (Requires Inventory Items)
 $LOW_STOCK_THRESHOLD = 5;
-$statLowRes = $conn->query(
-    "SELECT COUNT(*) AS c 
-    FROM inventory_items 
-    WHERE total_quantity <= $LOW_STOCK_THRESHOLD"
-);
-if ($statLowRes && $statLowRes->num_rows > 0) {
-    $lowStockItems = (int)$statLowRes->fetch_assoc()['c'];
-}
+$itemSql = "SELECT i.*, c.name AS category_name
+            FROM inventory_items i
+            LEFT JOIN inventory_categories c ON i.category_id = c.id
+            ORDER BY c.name, i.item_name";
+$inventoryResult = $conn->query($itemSql); // Fetch inventory items
 
-// Categories count
-$statCatRes = $conn->query("SELECT COUNT(*) AS c FROM inventory_categories");
-if ($statCatRes && $statCatRes->num_rows > 0) {
-    $categoryCount = (int)$statCatRes->fetch_assoc()['c'];
-}
+// 1. Inventory Summaries (Recalculating/Fetching)
+if ($inventoryResult) {
+    $totalItems = $inventoryResult->num_rows;
+    $inventoryResult->data_seek(0); 
 
-// Total Revenue from completed/processing test requests
-$revenueSql = "SELECT SUM(total_amount) AS revenue FROM patient_test_requests WHERE status IN ('Completed', 'Processing')";
-$revenueRes = $conn->query($revenueSql);
-if ($revenueRes && $revenueRes->num_rows > 0) {
-    $totalRevenue = (float)($revenueRes->fetch_assoc()['revenue'] ?? 0.00);
-}
-
-// Recalculate total stock value needed for the summary card (must run after $result fetch)
-if ($result && $result->num_rows > 0) {
-    $result->data_seek(0); // Rewind the main result set to recalculate total stock value accurately
-    while ($row = $result->fetch_assoc()) {
-        $itemIdForAgg = (int)$row['id'];
+    $lowStockItems = 0;
+    $totalStockValue = 0.00;
+    
+    while ($row = $inventoryResult->fetch_assoc()) {
         $totalQty = (int)($row['total_quantity'] ?? 0);
+        $itemIdForAgg = (int)$row['id'];
+
+        if ($totalQty <= $LOW_STOCK_THRESHOLD) {
+            $lowStockItems++;
+        }
         
+        // Calculate Total Value
         $mvSql = "
             SELECT 
                 SUM(CASE WHEN movement_type = 'IN' THEN quantity ELSE 0 END) AS in_qty,
@@ -117,12 +72,51 @@ if ($result && $result->num_rows > 0) {
             $inQty    = (int)($mvRow['in_qty'] ?? 0);
             $inValue  = (float)($mvRow['in_value'] ?? 0);
             if ($inQty > 0 && $inValue > 0) {
-                $avgPrice = $inValue / $inQty; // Weighted average cost
+                $avgPrice = $inValue / $inQty; 
             }
         }
         $totalStockValue += ($totalQty * $avgPrice);
     }
-    $result->data_seek(0); // Rewind the main result set again before displaying the table
+    $inventoryResult->data_seek(0); // Rewind the inventory result set for display
+}
+
+
+// 2. Request Summaries
+$revenueSql = "SELECT SUM(total_amount) AS revenue FROM patient_test_requests WHERE status IN ('Completed', 'Processing')";
+$revenueRes = $conn->query($revenueSql);
+if ($revenueRes && $revenueRes->num_rows > 0) {
+    $totalRevenue = (float)($revenueRes->fetch_assoc()['revenue'] ?? 0.00);
+}
+
+$completedReqSql = "SELECT COUNT(*) AS c FROM patient_test_requests WHERE status = 'Completed'";
+$completedReqRes = $conn->query($completedReqSql);
+if ($completedReqRes && $completedReqRes->num_rows > 0) {
+    $completedRequests = (int)$completedReqRes->fetch_assoc()['c'];
+}
+
+$allReqSql = "SELECT COUNT(*) AS c FROM patient_test_requests";
+$allReqRes = $conn->query($allReqSql);
+if ($allReqRes && $allReqRes->num_rows > 0) {
+    $allRequestsCount = (int)$allReqRes->fetch_assoc()['c'];
+}
+
+
+// --- FETCH DATA FOR THE REQUEST TABLE ---
+$reqSql = "
+    SELECT id, request_code, patient_name, request_datetime, department, status, total_amount
+    FROM patient_test_requests
+    ORDER BY request_datetime DESC
+";
+$requestsResult = $conn->query($reqSql);
+
+// 3. Categories (For filtering in the inventory table)
+$categories = [];
+$catSql  = "SELECT id, name FROM inventory_categories ORDER BY name";
+$catRes  = $conn->query($catSql);
+if ($catRes) {
+    while ($row = $catRes->fetch_assoc()) {
+        $categories[] = $row;
+    }
 }
 
 
@@ -141,6 +135,43 @@ if ($result && $result->num_rows > 0) {
 
     <link rel="stylesheet" href="../css/dashboard.css" />
     <link rel="stylesheet" href="../css/transactions_management.css" /> 
+    
+    <style>
+        /* FIX: Status Badge Visibility (Black text on Black BG) */
+        .status-badge {
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .status-finalized,
+        .status-completed {
+            background-color: #d1fae5 !important; 
+            color: #059669 !important; /* DARK GREEN text */
+        }
+
+        .status-review,
+        .status-processing {
+            background-color: #fffbeb !important; /* Light yellow background */
+            color: #b45309 !important; /* Dark orange text */
+        }
+
+        .status-awaiting,
+        .status-pending {
+            background-color: #e0f2fe !important; 
+            color: #3b82f6 !important; 
+        }
+        
+        /* Ensure total column is right-aligned */
+        .inventory-table th:nth-child(6), 
+        .inventory-table td:nth-child(6) {
+            text-align: right; /* Total (₱) */
+        }
+    </style>
 </head>
 <body>
 <div class="app">
@@ -153,45 +184,45 @@ if ($result && $result->num_rows > 0) {
         </div>
 
         <nav class="nav-menu">
-            <a href="<?php echo $dashboardLink; ?>" class="nav-item">
-                <i class="fas fa-chart-line"></i>
-                <span>Dashboard</span>
-            </a>
+    <a href="dashboard.php" class="nav-item">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard</span>
+    </a>
 
-            <a href="inventory_view.php" class="nav-item">
-                <i class="fas fa-boxes-stacked"></i>
-                <span>Inventory</span>
-            </a>
-            <a href="patient_test_requests.php" class="nav-item">
-                <i class="fas fa-file-invoice-dollar"></i>
-                <span>Patient Test Request</span>
-            </a>
-            
-            <a href="laboratory_test_results.php" class="nav-item">
-                <i class="fas fa-flask"></i>
-                <span>Laboratory Test Results</span>
-            </a>
-            <a href="transactions_management.php" class="nav-item active">
-                <i class="fas fa-chart-pie"></i>
-                <span>Transactions Management</span>
-            </a>
+    <a href="inventory_view.php" class="nav-item">
+        <i class="fas fa-boxes-stacked"></i>
+        <span>Inventory</span>
+    </a>
+    <a href="patient_test_requests.php" class="nav-item">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Patient Test Request</span>
+    </a>
+    
+    <a href="laboratory_test_results.php" class="nav-item">
+        <i class="fas fa-flask"></i>
+        <span>Laboratory Test Results</span>
+    </a>
+    <a href="transactions_management.php" class="nav-item active">
+        <i class="fas fa-chart-pie"></i>
+        <span>Transactions Management</span>
+    </a>
 
-            <?php if ($role === 'admin'): ?>
-                <a href="user_management.php" class="nav-item">
-                    <i class="fas fa-users-cog"></i>
-                    <span>User Management</span>
-                </a>
-                <a href="activity_logs.php" class="nav-item">
-                    <i class="fas fa-list-check"></i>
-                    <span>Activity Logs</span>
-                </a>
-            <?php endif; ?>
+    <?php if ($role === 'admin'): ?>
+        <a href="user_management.php" class="nav-item">
+            <i class="fas fa-users-cog"></i>
+            <span>User Management</span>
+        </a>
+        <a href="activity_logs.php" class="nav-item">
+            <i class="fas fa-list-check"></i>
+            <span>Activity Logs</span>
+        </a>
+    <?php endif; ?>
 
-            <a href="../php/logout.php" class="nav-item logout-item">
-                <i class="fas fa-right-from-bracket"></i>
-                <span>Logout</span>
-            </a>
-        </nav>
+    <a href="login.php" class="nav-item logout-item">
+        <i class="fas fa-right-from-bracket"></i>
+        <span>Logout</span>
+    </a>
+</nav>
     </aside>
 
     <div class="main">
@@ -220,8 +251,8 @@ if ($result && $result->num_rows > 0) {
             
             <section class="inventory-header">
                 <div>
-                    <h1>Transaction Management</h1>
-                    <p>Overview of inventory value and financial transactions.</p>
+                    <h1>Financial & Request Overview</h1>
+                    <p>Financial summary and log of all test requests.</p>
                 </div>
 
                 <button id="btnAddItem" class="inv-add-btn" type="button">
@@ -234,8 +265,8 @@ if ($result && $result->num_rows > 0) {
 
             <section class="inv-summary-grid">
                 <article class="inv-summary-card">
-                    <p class="inv-summary-label">Total Items</p>
-                    <p class="inv-summary-value"><?php echo $totalItems; ?></p>
+                    <p class="inv-summary-label">Total Test Requests</p>
+                    <p class="inv-summary-value"><?php echo $allRequestsCount; ?></p>
                 </article>
 
                 <article class="inv-summary-card">
@@ -244,18 +275,18 @@ if ($result && $result->num_rows > 0) {
                 </article>
 
                 <article class="inv-summary-card">
-                    <p class="inv-summary-label">Total Stock Value (Cost)</p>
-                    <p class="inv-summary-value financial">₱ <?php echo number_format($totalStockValue, 2); ?></p>
+                    <p class="inv-summary-label">Completed Test Requests</p>
+                    <p class="inv-summary-value completed-req"><?php echo $completedRequests; ?></p>
                 </article>
-
+                
+                <article class="inv-summary-card">
+                    <p class="inv-summary-label">Total Stock Value (Cost)</p>
+                    <p class="inv-summary-value low">₱ <?php echo number_format($totalStockValue, 2); ?></p>
+                </article>
+                
                 <article class="inv-summary-card">
                     <p class="inv-summary-label">Low Stock Items</p>
                     <p class="inv-summary-value low"><?php echo $lowStockItems; ?></p>
-                </article>
-
-                <article class="inv-summary-card">
-                    <p class="inv-summary-label">Categories</p>
-                    <p class="inv-summary-value"><?php echo $categoryCount; ?></p>
                 </article>
             </section>
             
@@ -280,9 +311,9 @@ if ($result && $result->num_rows > 0) {
                         </select>
                     </div>
 
-                    <button class="btn-secondary inv-export-btn" type="button">
+                    <button class="btn-secondary inv-export-btn" type="button" id="exportInventory">
                         <i class="fas fa-download"></i>
-                        Export
+                        Export Inventory
                     </button>
                 </div>
             </section>
@@ -296,7 +327,7 @@ if ($result && $result->num_rows > 0) {
                 </div>
 
                 <div class="inventory-table-wrapper" style="overflow-x:auto;">
-                    <table class="inventory-table">
+                    <table class="inventory-table" id="inventoryTable">
                         <thead>
                         <tr>
                             <th>Item Name</th>
@@ -313,10 +344,9 @@ if ($result && $result->num_rows > 0) {
                         </tr>
                         </thead>
                         <tbody id="inventoryBody">
-                        <?php if ($result && $result->num_rows > 0): ?>
-                            <?php while ($row = $result->fetch_assoc()): ?>
+                        <?php if ($inventoryResult && $inventoryResult->num_rows > 0): ?>
+                            <?php while ($row = $inventoryResult->fetch_assoc()): ?>
                                 <?php
-                                // Re-calculate average price and total value for display consistency
                                 $pricePerUnit = (float)($row['price_per_unit'] ?? 0); 
                                 $totalQty     = (int)($row['total_quantity'] ?? 0);
 
@@ -372,12 +402,6 @@ if ($result && $result->num_rows > 0) {
                                     <td><?php echo number_format($itemTotalValue, 2); ?></td>
                                     <td><?php echo htmlspecialchars($row['remarks'] ?? ''); ?></td>
                                     <td class="inventory-actions-col">
-                                        <button class="btn-mini btn-in" data-action="in" type="button" title="Supply In">
-                                            <i class="fas fa-arrow-down"></i>
-                                        </button>
-                                        <button class="btn-mini btn-out" data-action="out" type="button" title="Supply Out">
-                                            <i class="fas fa-arrow-up"></i>
-                                        </button>
                                         <button class="btn-mini btn-edit" data-action="edit" type="button" title="Edit Item Details">
                                             <i class="fas fa-pen"></i>
                                         </button>
@@ -390,59 +414,57 @@ if ($result && $result->num_rows > 0) {
                                 </tr>
                             <?php endwhile; ?>
                         <?php else: ?>
-                            <tr><td colspan="11">No items yet. Click “Add New Item” to start.</td></tr>
+                            <tr><td colspan="11">No items yet.</td></tr>
                         <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
             </section>
-
-            <hr>
             
+            <hr>
+
             <section class="inv-table-card">
                 <div class="inv-table-header-row">
                     <div>
-                        <h2>Recent Movement History</h2>
-                        <p>A log of the last 50 supply transactions (in or out).</p>
+                        <h2>All Test Request Log (Financial Record)</h2>
+                        <p>Detailed log of all patient test requests made in the system.</p>
                     </div>
                 </div>
 
                 <div class="inventory-table-wrapper" style="overflow-x:auto;">
-                    <table class="inventory-table">
+                    <table class="inventory-table" id="requestsTable">
                         <thead>
-                            <tr>
-                                <th>Date/Time</th>
-                                <th>Item Name</th>
-                                <th>Type</th>
-                                <th>Quantity</th>
-                                <th>Lot #</th>
-                                <th>Unit Cost (₱)</th>
-                                <th>Total Paid (₱)</th>
-                                <th>Reason / Notes</th>
-                                <th>Recorded By</th>
-                            </tr>
+                        <tr>
+                            <th>Request Code</th>
+                            <th>Patient Name</th>
+                            <th>Date/Time</th>
+                            <th>Department</th>
+                            <th>Status</th>
+                            <th>Total (₱)</th>
+                        </tr>
                         </thead>
-                        <tbody id="movementBody">
-                        <?php if ($movementsResult && $movementsResult->num_rows > 0): ?>
-                            <?php while ($mv = $movementsResult->fetch_assoc()): ?>
-                                <tr>
-                                    <td><?php echo date('Y-m-d H:i', strtotime($mv['movement_date'])); ?></td>
-                                    <td><?php echo htmlspecialchars($mv['item_name'] ?? 'N/A'); ?></td>
-                                    <td>
-                                        <span class="movement-type movement-<?php echo strtolower($mv['movement_type'] ?? 'unknown'); ?>">
-                                            <?php echo $mv['movement_type'] ?? 'N/A'; ?>
-                                        </span>
-                                    </td>
-                                    <td><?php echo ($mv['quantity'] ?? 0) . ' ' . ($mv['unit'] ?? 'pcs'); ?></td>
-                                    <td><?php echo htmlspecialchars($mv['lot_number'] ?? ''); ?></td>
-                                    <td><?php echo number_format($mv['price_per_unit'] ?? 0, 2); ?></td>
-                                    <td><?php echo number_format($mv['total_price'] ?? 0, 2); ?></td>
-                                    <td><?php echo htmlspecialchars($mv['action_reason'] ?? $mv['notes'] ?? ''); ?></td>
-                                    <td><?php echo htmlspecialchars($mv['user_name'] ?? 'System/Unknown'); ?></td>
+                        <tbody id="transactionBody">
+                        <?php if ($requestsResult && $requestsResult->num_rows > 0): ?>
+                            <?php while ($row = $requestsResult->fetch_assoc()): ?>
+                                <?php
+                                $displayCode = $row['request_code'] ?? ('PT-' . str_pad($row['id'], 5, '0', STR_PAD_LEFT));
+                                $statusClass = strtolower($row['status'] ?? 'pending');
+                                ?>
+                                <tr
+                                    data-req-code="<?php echo strtolower($displayCode); ?>"
+                                    data-patient="<?php echo strtolower(htmlspecialchars($row['patient_name'] ?? '')); ?>"
+                                    data-status="<?php echo $statusClass; ?>"
+                                >
+                                    <td><?php echo htmlspecialchars($displayCode); ?></td>
+                                    <td><?php echo htmlspecialchars($row['patient_name'] ?? 'N/A'); ?></td>
+                                    <td><?php echo htmlspecialchars($row['request_datetime'] ?? 'N/A'); ?></td>
+                                    <td><?php echo htmlspecialchars($row['department'] ?? 'N/A'); ?></td>
+                                    <td><span class="status-badge status-<?php echo $statusClass; ?>"><?php echo htmlspecialchars($row['status'] ?? 'N/A'); ?></span></td>
+                                    <td style="text-align:right;">₱ <?php echo number_format((float)($row['total_amount'] ?? 0), 2); ?></td>
                                 </tr>
                             <?php endwhile; ?>
                         <?php else: ?>
-                            <tr><td colspan="9">No movements recorded yet.</td></tr>
+                            <tr><td colspan="6">No test requests found in the system.</td></tr>
                         <?php endif; ?>
                         </tbody>
                     </table>

@@ -142,9 +142,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const passwordLabel = userForm.querySelector('label[for="password"]');
 
         if (user) {
-            modalTitle.textContent = 'Edit User: ' + user.full_name;
+            // FIX: Use user.fullname for display title
+            modalTitle.textContent = 'Edit User: ' + user.fullname;
             userForm.userId.value = user.id;
-            userForm.fullName.value = user.full_name;
+            // FIX: Use user.fullname for input value
+            userForm.fullName.value = user.fullname;
             userForm.email.value = user.email;
             userForm.role.value = user.role;
             userForm.status.value = user.status;
@@ -207,21 +209,22 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         try {
-            const response = await fetch(`User_management_actions.php?${params.toString()}`);
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
+            // Path fix applied
+            const response = await fetch(`./User_management_actions.php?${params.toString()}`);
 
+            // CRITICAL FIX: Always attempt to read the JSON result to get the error message
             const result = await response.json();
 
-            if (result.status === 'success') {
+            if (response.ok && result.status === 'success') {
                 USERS = result.users;
                 renderUsers(result);
             } else {
+                // Handle 403 (Access Denied), 500 (Database Error), or other JSON errors
+                const errorMessage = result.message || 'Unknown server error.';
                 userTableBody.innerHTML = `
                     <tr>
                         <td colspan="6" style="text-align: center; color: #ef4444; padding: 20px;">
-                            Error fetching data: ${result.message || 'Unknown server error.'}
+                            ${response.status === 403 ? 'ACCESS DENIED:' : 'ERROR:'} ${errorMessage}
                         </td>
                     </tr>
                 `;
@@ -232,7 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
             userTableBody.innerHTML = `
                 <tr>
                     <td colspan="6" style="text-align: center; color: #ef4444; padding: 20px;">
-                        Connection error. Could not reach server endpoint.
+                        Connection error. Could not reach server endpoint. (Check server logs if the error persists.)
                     </td>
                 </tr>
             `;
@@ -260,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const html = users.map(user => `
             <tr>
-                <td>${user.full_name}</td>
+                <td>${user.fullname}</td>
                 <td><span class="user-role-pill ${getPillClass('role', user.role)}">${user.role}</span></td>
                 <td><span class="user-role-pill ${getPillClass('status', user.status)}">${user.status}</span></td>
                 <td>${formatLastLoginDate(user.last_login)}</td>
@@ -332,7 +335,8 @@ document.addEventListener('DOMContentLoaded', () => {
             userData[key] = value;
         });
 
-        const url = 'User_management_actions.php';
+        // Path fix applied
+        const url = './User_management_actions.php';
         const action = isEdit ? 'update_user' : 'add_user';
 
         // Add action to the payload
@@ -347,18 +351,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify(userData),
             });
 
-            if (!response.ok) {
-                throw new Error(`Server responded with status ${response.status}`);
-            }
-
             const result = await response.json();
 
-            if (result.status === 'success') {
+            if (response.ok && result.status === 'success') {
                 showFormMessage(result.message, 'success');
                 fetchUsers(currentPage); // Refresh list
                 setTimeout(closeModal, 1500);
             } else {
-                showFormMessage(result.message || 'Operation failed.', 'error');
+                // Handle non-200 errors (403, 400, 409) sent as JSON
+                const message = result.message || `Operation failed with status ${response.status}.`;
+                showFormMessage(message, 'error');
             }
 
         } catch (error) {
@@ -383,12 +385,14 @@ document.addEventListener('DOMContentLoaded', () => {
         // Use custom confirm box instead of window.confirm
         showMessageBox(
             'Confirm Deletion',
-            `Are you sure you want to permanently delete **${user.full_name} (${user.role})**?`,
+            // FIX: Use user.fullname for confirmation message
+            `Are you sure you want to permanently delete **${user.fullname} (${user.role})**?`,
             'confirm',
             async() => {
                 // Deletion logic
                 try {
-                    const response = await fetch('User_management_actions.php', {
+                    // Path fix applied
+                    const response = await fetch('./User_management_actions.php', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -396,17 +400,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         body: JSON.stringify({ action: 'delete_user', user_id: userId }),
                     });
 
-                    if (!response.ok) {
-                        throw new Error(`Server responded with status ${response.status}`);
-                    }
-
                     const result = await response.json();
 
-                    if (result.status === 'success') {
+                    if (response.ok && result.status === 'success') {
                         showMessageBox('Success', result.message, 'success');
                         fetchUsers(currentPage); // Refresh list
                     } else {
-                        showMessageBox('Error', result.message || 'Deletion failed.', 'error');
+                        const message = result.message || `Deletion failed with status ${response.status}.`;
+                        showMessageBox('Error', message, 'error');
                     }
                 } catch (error) {
                     console.error('Deletion error:', error);
